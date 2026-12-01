@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * FilterSidebar — left-hand e-commerce filters.
  *
@@ -11,51 +11,50 @@
  */
 import { reactive, computed } from "vue";
 import FilterGroup from "@/components/listing/FilterGroup.vue";
+import type {
+  ListingFilterOptions,
+  ListingFilters,
+  PriceBounds,
+} from "@/types/listing";
 
-const props = defineProps({
-  filters: {
-    type: Object,
-    required: true,
+type FilterSectionKey =
+  "price" | "availability" | "brand" | "rating" | "color" | "size" | "discount";
+
+const props = withDefaults(
+  defineProps<{
+    filters: ListingFilters;
+    options: ListingFilterOptions;
+    priceBounds: PriceBounds;
+    /** When true, render as an open mobile drawer panel. */
+    drawerOpen?: boolean;
+    /** Catalog loading — show option-list skeletons instead of empty copy. */
+    loading?: boolean;
+  }>(),
+  {
+    drawerOpen: false,
+    loading: false,
   },
-  options: {
-    type: Object,
-    required: true,
-  },
-  priceBounds: {
-    type: Object,
-    required: true,
-  },
-  /** When true, render as an open mobile drawer panel. */
-  drawerOpen: {
-    type: Boolean,
-    default: false,
-  },
-  /** Catalog loading — show option-list skeletons instead of empty copy. */
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-});
+);
 
 const FILTER_SKELETON_ROWS = 6;
 const FILTER_SKELETON_SWATCHES = 8;
 const FILTER_SKELETON_SIZES = 5;
 
-const emit = defineEmits([
-  "toggle-brand",
-  "toggle-color",
-  "toggle-size",
-  "toggle-rating",
-  "toggle-discount",
-  "toggle-in-stock",
-  "update:price-min",
-  "update:price-max",
-  "clear",
-  "close",
-]);
+const emit = defineEmits<{
+  "toggle-brand": [brand: string];
+  "toggle-color": [color: string];
+  "toggle-size": [size: string];
+  "toggle-rating": [rating: number];
+  "toggle-discount": [discount: number];
+  "toggle-in-stock": [];
+  "update:price-min": [value: number];
+  "update:price-max": [value: number];
+  clear: [];
+  close: [];
+}>();
 
 /** Which filter sections are expanded. Start with Price open; lists closed. */
-const openSections = reactive({
+const openSections = reactive<Record<FilterSectionKey, boolean>>({
   price: true,
   availability: true,
   brand: false,
@@ -65,7 +64,7 @@ const openSections = reactive({
   discount: false,
 });
 
-function toggleSection(key) {
+function toggleSection(key: FilterSectionKey) {
   openSections[key] = !openSections[key];
 }
 
@@ -101,26 +100,32 @@ const priceFillStyle = computed(() => {
  * Clamp a typed/slid price into [bounds.min, bounds.max] and keep
  * min ≤ max. Shared by the dual-range thumbs and the number fields.
  */
-function clampPriceMin(raw) {
+function clampPriceMin(raw: unknown) {
   const { min, max } = props.priceBounds;
   let value = Number(raw);
   if (!Number.isFinite(value)) value = props.filters.priceMin;
   return Math.min(Math.max(value, min), Math.min(props.filters.priceMax, max));
 }
 
-function clampPriceMax(raw) {
+function clampPriceMax(raw: unknown) {
   const { min, max } = props.priceBounds;
   let value = Number(raw);
   if (!Number.isFinite(value)) value = props.filters.priceMax;
   return Math.max(Math.min(value, max), Math.max(props.filters.priceMin, min));
 }
 
-function onPriceMinInput(event) {
-  emit("update:price-min", clampPriceMin(event.target.value));
+function onPriceMinInput(event: Event) {
+  emit(
+    "update:price-min",
+    clampPriceMin((event.target as HTMLInputElement).value),
+  );
 }
 
-function onPriceMaxInput(event) {
-  emit("update:price-max", clampPriceMax(event.target.value));
+function onPriceMaxInput(event: Event) {
+  emit(
+    "update:price-max",
+    clampPriceMax((event.target as HTMLInputElement).value),
+  );
 }
 
 /**
@@ -128,28 +133,30 @@ function onPriceMaxInput(event) {
  * is not clamped mid-keystroke. Re-assigning the input value after
  * emit resets invalid/out-of-range text to the clamped filter value.
  */
-function onPriceMinChange(event) {
-  const next = clampPriceMin(event.target.value);
+function onPriceMinChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const next = clampPriceMin(input.value);
   emit("update:price-min", next);
-  event.target.value = String(next);
+  input.value = String(next);
 }
 
-function onPriceMaxChange(event) {
-  const next = clampPriceMax(event.target.value);
+function onPriceMaxChange(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const next = clampPriceMax(input.value);
   emit("update:price-max", next);
-  event.target.value = String(next);
+  input.value = String(next);
 }
 
-function isColorSelected(value) {
+function isColorSelected(value: string) {
   return props.filters.colors.includes(value);
 }
 
-function isSizeSelected(value) {
+function isSizeSelected(value: string) {
   return props.filters.sizes.includes(value);
 }
 
 /** Small count badge on the header when that group has selections. */
-function selectedCount(key) {
+function selectedCount(key: FilterSectionKey) {
   switch (key) {
     case "brand":
       return props.filters.brands.length;

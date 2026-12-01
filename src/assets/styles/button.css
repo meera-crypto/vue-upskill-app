@@ -19,7 +19,7 @@
     color 0.15s ease;
 }
 
-/* Primary — navy fill, soft-white text */
+/* Primary — brand fill, soft-white text */
 .btn--primary {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
@@ -31,7 +31,7 @@
   border-color: var(--color-primary-hover);
 }
 
-/* Secondary — emerald fill, soft-white text */
+/* Secondary — dark fill, soft-white text */
 .btn--secondary {
   background-color: var(--color-secondary);
   border-color: var(--color-secondary);

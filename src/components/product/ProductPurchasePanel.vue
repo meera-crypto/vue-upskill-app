@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductPurchasePanel — title, price, variants, qty, cart / buy actions.
  *
@@ -8,93 +8,56 @@
  */
 import { computed, ref, watch } from "vue";
 import { Minus, Plus, Star } from "@lucide/vue";
-import { hasValidDiscount } from "@/utils/productModel.js";
-import { getRatingBadgeTone } from "@/utils/ratingBadge.js";
-import { formatSelectedOptions } from "@/utils/variants.js";
+import { hasValidDiscount } from "@/utils/productModel";
+import { getRatingBadgeTone } from "@/utils/ratingBadge";
+import { formatSelectedOptions } from "@/utils/variants";
 import ProductRating from "@/components/product/ProductRating.vue";
+import type { Product, ProductOption, ProductVariant } from "@/types/product";
 
-const props = defineProps({
-  product: {
-    type: Object,
-    required: true,
+const props = withDefaults(
+  defineProps<{
+    product: Product;
+    displayName: string;
+    brandOrCategory?: string;
+    selectedOptions: Record<string, string>;
+    hasVariants?: boolean;
+    optionGroups?: ProductOption[];
+    activeVariant?: ProductVariant | null;
+    productHasStock?: boolean;
+    canPurchase?: boolean;
+    showNotifyMe?: boolean;
+    inStock?: boolean;
+    maxQuantity?: number;
+    displayPrice: number;
+    selectionHint?: string;
+    fewLeft?: boolean;
+    canCompare?: boolean;
+    optionValueAvailable: (optionName: string, optionValue: string) => boolean;
+    optionSwatchHex: (optionName: string, optionValue: string) => string;
+  }>(),
+  {
+    brandOrCategory: "",
+    hasVariants: false,
+    optionGroups: () => [],
+    activeVariant: null,
+    productHasStock: false,
+    canPurchase: false,
+    showNotifyMe: false,
+    inStock: false,
+    maxQuantity: 1,
+    selectionHint: "",
+    fewLeft: false,
+    canCompare: false,
   },
-  displayName: {
-    type: String,
-    required: true,
-  },
-  brandOrCategory: {
-    type: String,
-    default: "",
-  },
-  selectedOptions: {
-    type: Object,
-    required: true,
-  },
-  hasVariants: {
-    type: Boolean,
-    default: false,
-  },
-  optionGroups: {
-    type: Array,
-    default: () => [],
-  },
-  activeVariant: {
-    type: Object,
-    default: null,
-  },
-  productHasStock: {
-    type: Boolean,
-    default: false,
-  },
-  canPurchase: {
-    type: Boolean,
-    default: false,
-  },
-  showNotifyMe: {
-    type: Boolean,
-    default: false,
-  },
-  inStock: {
-    type: Boolean,
-    default: false,
-  },
-  maxQuantity: {
-    type: Number,
-    default: 1,
-  },
-  displayPrice: {
-    type: Number,
-    required: true,
-  },
-  selectionHint: {
-    type: String,
-    default: "",
-  },
-  fewLeft: {
-    type: Boolean,
-    default: false,
-  },
-  canCompare: {
-    type: Boolean,
-    default: false,
-  },
-  optionValueAvailable: {
-    type: Function,
-    required: true,
-  },
-  optionSwatchHex: {
-    type: Function,
-    required: true,
-  },
-});
+);
 
-const emit = defineEmits([
-  "select-option",
-  "add-to-cart",
-  "buy-now",
-  "notify-me",
-  "open-compare",
-]);
+const emit = defineEmits<{
+  "select-option": [optionName: string, optionValue: string];
+  "add-to-cart": [quantity: number | null];
+  "buy-now": [quantity: number | null];
+  "notify-me": [];
+  "open-compare": [];
+}>();
 
 const quantityInput = ref("1");
 
@@ -113,7 +76,7 @@ const ratingBadgeTone = computed(() =>
 
 const ratingLabel = computed(() => {
   if (!hasRating.value) return "";
-  const score = props.product.rating.toFixed(1);
+  const score = (props.product.rating as number).toFixed(1);
   const reviews = props.product.reviewCount;
   if (typeof reviews === "number" && reviews > 0) {
     return `${score} out of 5 stars, ${reviews} review${reviews === 1 ? "" : "s"}`;
@@ -140,8 +103,7 @@ const displaySku = computed(() => {
 });
 
 const infoRows = computed(() => {
-  /** @type {{ label: string, value: string }[]} */
-  const rows = [];
+  const rows: { label: string; value: string }[] = [];
   if (displaySku.value) rows.push({ label: "SKU", value: displaySku.value });
   const selectedLabel = formatSelectedOptions(props.selectedOptions);
   if (selectedLabel) {
@@ -188,10 +150,7 @@ watch(
   },
 );
 
-/**
- * @param {number} n
- */
-function setQtyInput(n) {
+function setQtyInput(n: number) {
   const clamped = Math.min(props.maxQuantity, Math.max(1, Math.floor(n)));
   quantityInput.value = String(clamped);
 }
@@ -209,20 +168,13 @@ function onQtyBlur() {
   quantityInput.value = String(qty == null ? 1 : qty);
 }
 
-/**
- * @returns {number | null}
- */
-function quantityForCart() {
+function quantityForCart(): number | null {
   return resolvedQuantity.value;
 }
 
 defineExpose({ quantityForCart });
 
-/**
- * @param {string} optionName
- * @param {string} optionValue
- */
-function onSelectOption(optionName, optionValue) {
+function onSelectOption(optionName: string, optionValue: string) {
   emit("select-option", optionName, optionValue);
 }
 
@@ -252,7 +204,7 @@ function onBuyOrNotify() {
     <ProductRating
       v-if="hasRating"
       size="lg"
-      :rating="product.rating"
+      :rating="product.rating!"
       :review-count="product.reviewCount"
       :tone="ratingBadgeTone"
       :label="ratingLabel"
@@ -374,11 +326,7 @@ function onBuyOrNotify() {
       class="product-details__tags"
       aria-label="Tags"
     >
-      <li
-        v-for="tag in product.tags"
-        :key="tag"
-        class="product-details__tag"
-      >
+      <li v-for="tag in product.tags" :key="tag" class="product-details__tag">
         {{ tag }}
       </li>
     </ul>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * CategoryBanner — hero strip for a category page (`/:category`).
  *
@@ -13,22 +13,19 @@
  */
 import { computed } from "vue";
 import Breadcrumbs from "@/components/layout/Breadcrumbs.vue";
-import { getCategoryBanner } from "@/utils/categoryGroups.js";
+import { getCategoryBanner } from "@/utils/categoryGroups";
 
-const props = defineProps({
+const props = defineProps<{
   /** Storefront category slug (e.g. beauty, gadgets). */
-  category: {
-    type: String,
-    required: true,
-  },
-});
+  category: string;
+}>();
 
 const banner = computed(() => getCategoryBanner(props.category));
 
 const breadcrumbItems = computed(() => {
   if (!banner.value) return [];
   return [
-    { label: "Home", to: { name: "products" } },
+    { label: "Home", to: { name: "products" as const } },
     { label: banner.value.label },
   ];
 });

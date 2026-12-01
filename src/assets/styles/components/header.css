@@ -1,4 +1,4 @@
-/* Header — mobile-first (see breakpoints.css)
+/* Header — mobile-first (aligned with src/constants/breakpoints.ts)
    - base (< md)  mobile: logo + search icon on one row; Favorites / Cart / Profile bottom bar
    - md (768px)   tablet+: search field centered; icons inline in the bar
    - lg (1024px)  desktop+: roomier spacing

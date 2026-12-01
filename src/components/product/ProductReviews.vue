@@ -1,13 +1,17 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductReviews — customer review list for the details page.
  */
-defineProps({
-  reviews: {
-    type: Array,
-    default: () => [],
+import type { ProductReview } from "@/types/product";
+
+withDefaults(
+  defineProps<{
+    reviews?: ProductReview[];
+  }>(),
+  {
+    reviews: () => [],
   },
-});
+);
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductQuickViewDialog — modal preview from the card Eye button.
  *
@@ -11,53 +11,49 @@ import { ChevronLeft, ChevronRight, Heart, Star, X } from "@lucide/vue";
 import {
   PRODUCT_IMAGE_FALLBACK,
   hasValidDiscount,
-} from "@/utils/productModel.js";
-import { productDetailsTo } from "@/utils/productRoutes.js";
-import { getRatingBadgeTone } from "@/utils/ratingBadge.js";
-import { useCart } from "@/composables/useCart.js";
-import { useToast } from "@/composables/useToast.js";
-import { useFocusTrap } from "@/composables/useFocusTrap.js";
-import { useVariantSelection } from "@/composables/useVariantSelection.js";
-import { cartLineKey } from "@/utils/variants.js";
+} from "@/utils/productModel";
+import { productDetailsTo } from "@/utils/productRoutes";
+import { getRatingBadgeTone } from "@/utils/ratingBadge";
+import { useCart } from "@/composables/useCart";
+import { useToast } from "@/composables/useToast";
+import { useFocusTrap } from "@/composables/useFocusTrap";
+import { useVariantSelection } from "@/composables/useVariantSelection";
+import { cartLineKey } from "@/utils/variants";
 import ProductPrice from "@/components/product/ProductPrice.vue";
 import ProductRating from "@/components/product/ProductRating.vue";
+import type { Product, ProductVariant } from "@/types/product";
 
-const props = defineProps({
-  open: {
-    type: Boolean,
-    default: false,
+const props = withDefaults(
+  defineProps<{
+    open?: boolean;
+    product: Product;
+    favorited?: boolean;
+    /** Option map from the card when the dialog opens (may be empty). */
+    initialOptions?: Record<string, string>;
+  }>(),
+  {
+    open: false,
+    favorited: false,
+    initialOptions: () => ({}),
   },
-  product: {
-    type: Object,
-    required: true,
-  },
-  favorited: {
-    type: Boolean,
-    default: false,
-  },
-  /** Option map from the card when the dialog opens (may be empty). */
-  initialOptions: {
-    type: Object,
-    default: () => ({}),
-  },
-});
+);
 
-const emit = defineEmits([
-  "update:open",
-  "add-to-cart",
-  "go-to-cart",
-  "toggle-favorite",
-]);
+const emit = defineEmits<{
+  "update:open": [value: boolean];
+  "add-to-cart": [product: Product, variant?: ProductVariant | null];
+  "go-to-cart": [product: Product];
+  "toggle-favorite": [product: Product];
+}>();
 
 const toast = useToast();
 const { isInCart } = useCart();
 
-const dialogEl = ref(/** @type {HTMLElement | null} */ (null));
+const dialogEl = ref<HTMLElement | null>(null);
 const selectedImageIndex = ref(0);
 
 const isOpen = computed({
   get: () => props.open,
-  set: (value) => emit("update:open", value),
+  set: (value: boolean) => emit("update:open", value),
 });
 
 useFocusTrap(dialogEl, isOpen, {
@@ -127,7 +123,7 @@ const ratingBadgeTone = computed(() =>
 
 const ratingLabel = computed(() => {
   if (!hasRating.value) return "";
-  const score = props.product.rating.toFixed(1);
+  const score = (props.product.rating as number).toFixed(1);
   const reviews = props.product.reviewCount;
   if (typeof reviews === "number" && reviews > 0) {
     return `${score} out of 5 stars, ${reviews} review${reviews === 1 ? "" : "s"}`;
@@ -137,8 +133,7 @@ const ratingLabel = computed(() => {
 
 const galleryImages = computed(() => {
   const raw = Array.isArray(props.product?.images) ? props.product.images : [];
-  /** @type {string[]} */
-  const list = [];
+  const list: string[] = [];
   for (const entry of raw) {
     if (typeof entry !== "string") continue;
     const url = entry.trim();
@@ -247,13 +242,14 @@ function close() {
   isOpen.value = false;
 }
 
-function onBackdropClick(event) {
+function onBackdropClick(event: MouseEvent) {
   if (event.target === event.currentTarget) close();
 }
 
-function onImageError(event) {
-  if (event.target.src !== PRODUCT_IMAGE_FALLBACK) {
-    event.target.src = PRODUCT_IMAGE_FALLBACK;
+function onImageError(event: Event) {
+  const img = event.target as HTMLImageElement;
+  if (img.src !== PRODUCT_IMAGE_FALLBACK) {
+    img.src = PRODUCT_IMAGE_FALLBACK;
   }
 }
 
@@ -464,7 +460,7 @@ function onViewDetails() {
 
             <ProductRating
               v-if="hasRating"
-              :rating="product.rating"
+              :rating="product.rating!"
               :review-count="product.reviewCount"
               :tone="ratingBadgeTone"
               :label="ratingLabel"

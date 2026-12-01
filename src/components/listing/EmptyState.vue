@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * EmptyState — shared message + actions for empty / error / not-found UI.
  *
@@ -6,23 +6,22 @@
  * buttons. Parents pass `variant="error"` when it should be announced as an
  * alert (API failure) instead of a polite status (no matches).
  */
-defineProps({
-  /** Plain-text message when you do not need custom markup. */
-  message: {
-    type: String,
-    default: "",
+withDefaults(
+  defineProps<{
+    /** Plain-text message when you do not need custom markup. */
+    message?: string;
+    /**
+     * `default` = status (no matches);
+     * `error` = alert (API failure);
+     * `not-found` = status for missing pages / products.
+     */
+    variant?: "default" | "error" | "not-found";
+  }>(),
+  {
+    message: "",
+    variant: "default",
   },
-  /**
-   * `default` = status (no matches);
-   * `error` = alert (API failure);
-   * `not-found` = status for missing pages / products.
-   */
-  variant: {
-    type: String,
-    default: "default",
-    validator: (value) => ["default", "error", "not-found"].includes(value),
-  },
-});
+);
 </script>
 
 <template>

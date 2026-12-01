@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * SortDropdown — labeled <select> for the product listing toolbar.
  *
@@ -6,18 +6,15 @@
  * - `defineModel` — two-way bind the selected sort value to the parent
  *   (parent writes `v-model="filters.sort"`; this component emits updates)
  * - Props for the option list so the composable owns the allowed values
+ * - `defineModel<SortValue>()` types the v-model binding
  */
-defineProps({
-  options: {
-    type: Array,
-    required: true,
-  },
-});
+import type { SortOption, SortValue } from "@/types/listing";
 
-const model = defineModel({
-  type: String,
-  required: true,
-});
+defineProps<{
+  options: SortOption[];
+}>();
+
+const model = defineModel<SortValue>({ required: true });
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductGallery — thumbs, main stage, desktop hover zoom, favorite control.
  *
@@ -7,47 +7,46 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import { ChevronLeft, ChevronRight, Heart } from "@lucide/vue";
-import { PRODUCT_IMAGE_FALLBACK } from "@/utils/productModel.js";
-import { useHorizontalScroll } from "@/composables/useHorizontalScroll.js";
+import { PRODUCT_IMAGE_FALLBACK } from "@/utils/productModel";
+import { useHorizontalScroll } from "@/composables/useHorizontalScroll";
 
-const props = defineProps({
-  product: {
-    type: Object,
-    required: true,
-  },
-  displayName: {
-    type: String,
-    default: "Product",
-  },
-  favorited: {
-    type: Boolean,
-    default: false,
-  },
-  /**
-   * When a selected variant maps to a gallery frame, the parent passes
-   * that index so the stage jumps without owning gallery state.
-   */
-  variantImageIndex: {
-    type: Number,
-    default: null,
-  },
-});
+import type { Product } from "@/types/product";
 
-const emit = defineEmits(["toggle-favorite"]);
+const props = withDefaults(
+  defineProps<{
+    product: Product;
+    displayName?: string;
+    favorited?: boolean;
+    /**
+     * When a selected variant maps to a gallery frame, the parent passes
+     * that index so the stage jumps without owning gallery state.
+     */
+    variantImageIndex?: number | null;
+  }>(),
+  {
+    displayName: "Product",
+    favorited: false,
+    variantImageIndex: null,
+  },
+);
+
+const emit = defineEmits<{
+  "toggle-favorite": [];
+}>();
 
 const selectedImageIndex = ref(0);
-const thumbsScrollEl = useTemplateRef("thumbsScroll");
+const thumbsScrollEl = useTemplateRef<HTMLElement>("thumbsScroll");
 
 const isZooming = ref(false);
-const lensStyle = ref(/** @type {Record<string, string>} */ ({}));
-const zoomResultStyle = ref(/** @type {Record<string, string>} */ ({}));
+const lensStyle = ref<Record<string, string>>({});
+const zoomResultStyle = ref<Record<string, string>>({});
 const ZOOM_LEVEL = 2;
 const ZOOM_RESULT_SCALE = 0.65;
 
 const images = computed(() => {
   const list = Array.isArray(props.product?.images)
     ? props.product.images.filter(
-        (url) => typeof url === "string" && url.length > 0,
+        (url: unknown) => typeof url === "string" && url.length > 0,
       )
     : [];
   return list.length > 0 ? list : [PRODUCT_IMAGE_FALLBACK];
@@ -108,9 +107,10 @@ watch(activeImage, (url) => {
   };
 });
 
-function onImageError(event) {
-  if (event.target.src !== PRODUCT_IMAGE_FALLBACK) {
-    event.target.src = PRODUCT_IMAGE_FALLBACK;
+function onImageError(event: Event) {
+  const img = event.target as HTMLImageElement;
+  if (img.src !== PRODUCT_IMAGE_FALLBACK) {
+    img.src = PRODUCT_IMAGE_FALLBACK;
   }
 }
 
@@ -128,7 +128,7 @@ function scrollActiveThumbIntoView() {
   });
 }
 
-async function selectImage(index) {
+async function selectImage(index: number) {
   if (index < 0 || index >= images.value.length) return;
   selectedImageIndex.value = index;
   await nextTick();
@@ -154,18 +154,15 @@ function canUseImageZoom() {
   );
 }
 
-/**
- * @param {EventTarget | null} target
- */
-function isGalleryChromeTarget(target) {
+function isGalleryChromeTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return false;
   return Boolean(
     target.closest(".product-details__gallery-arrow") ||
-      target.closest(".product-details__favorite"),
+    target.closest(".product-details__favorite"),
   );
 }
 
-function onZoomEnter(event) {
+function onZoomEnter(event: MouseEvent) {
   if (!canUseImageZoom()) return;
   if (isGalleryChromeTarget(event.target)) return;
   isZooming.value = true;
@@ -175,10 +172,7 @@ function onZoomLeave() {
   clearZoom();
 }
 
-/**
- * @param {MouseEvent} event
- */
-function onZoomMove(event) {
+function onZoomMove(event: MouseEvent) {
   if (!canUseImageZoom()) return;
 
   if (isGalleryChromeTarget(event.target)) {
@@ -186,7 +180,7 @@ function onZoomMove(event) {
     return;
   }
 
-  const stage = /** @type {HTMLElement} */ (event.currentTarget);
+  const stage = event.currentTarget as HTMLElement;
   const rect = stage.getBoundingClientRect();
   const resultW = rect.width * ZOOM_RESULT_SCALE;
   const resultH = rect.height * ZOOM_RESULT_SCALE;

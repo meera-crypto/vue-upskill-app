@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductSkeleton — placeholder cards while the listing loads.
  *
@@ -6,13 +6,15 @@
  * decide *when* to show it (`v-if="loading"`); this file only renders the
  * fake card shapes so layout space is reserved (less jump when data arrives).
  */
-defineProps({
-  /** How many placeholder cards to show (matches default page size: 12). */
-  count: {
-    type: Number,
-    default: 12,
+withDefaults(
+  defineProps<{
+    /** How many placeholder cards to show (matches default page size: 12). */
+    count?: number;
+  }>(),
+  {
+    count: 12,
   },
-});
+);
 </script>
 
 <template>

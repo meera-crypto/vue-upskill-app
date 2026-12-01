@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductPagination — page controls under the product grid.
  *
@@ -7,30 +7,25 @@
  */
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
 
-defineProps({
-  page: {
-    type: Number,
-    required: true,
+withDefaults(
+  defineProps<{
+    page: number;
+    totalPages: number;
+    pageItems: (number | "…")[];
+    canPrev?: boolean;
+    canNext?: boolean;
+  }>(),
+  {
+    canPrev: false,
+    canNext: false,
   },
-  totalPages: {
-    type: Number,
-    required: true,
-  },
-  pageItems: {
-    type: Array,
-    required: true,
-  },
-  canPrev: {
-    type: Boolean,
-    default: false,
-  },
-  canNext: {
-    type: Boolean,
-    default: false,
-  },
-});
+);
 
-const emit = defineEmits(["prev", "next", "go-to-page"]);
+const emit = defineEmits<{
+  prev: [];
+  next: [];
+  "go-to-page": [page: number];
+}>();
 </script>
 
 <template>

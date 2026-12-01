@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * FilterGroup — one collapsible filter accordion section.
  *
@@ -9,29 +9,25 @@
  */
 import { ChevronDown } from "@lucide/vue";
 
-defineProps({
-  /** Visible section title (e.g. Brand). */
-  title: {
-    type: String,
-    required: true,
+withDefaults(
+  defineProps<{
+    /** Visible section title (e.g. Brand). */
+    title: string;
+    /** Stable id fragment for aria-controls / heading ids. */
+    sectionId: string;
+    open?: boolean;
+    /** Selected-count badge; hidden when 0. */
+    count?: number;
+  }>(),
+  {
+    open: false,
+    count: 0,
   },
-  /** Stable id fragment for aria-controls / heading ids. */
-  sectionId: {
-    type: String,
-    required: true,
-  },
-  open: {
-    type: Boolean,
-    default: false,
-  },
-  /** Selected-count badge; hidden when 0. */
-  count: {
-    type: Number,
-    default: 0,
-  },
-});
+);
 
-defineEmits(["toggle"]);
+defineEmits<{
+  toggle: [];
+}>();
 </script>
 
 <template>
