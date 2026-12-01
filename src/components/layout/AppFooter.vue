@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Footer layout:
  * 1. Trust strip — four feature cards from a data array (v-for + dynamic icon).
@@ -14,8 +14,8 @@
  *
  * currentYear is computed once in <script setup> and shown with {{ }}.
  */
-import { onMounted, onUnmounted, reactive, ref } from "vue";
-import { RouterLink } from "vue-router";
+import { onMounted, onUnmounted, reactive, ref, type Component } from "vue";
+import { RouterLink, type RouteLocationRaw } from "vue-router";
 import {
   Headset,
   Banknote,
@@ -24,12 +24,30 @@ import {
   Plus,
   Minus,
 } from "@lucide/vue";
-import { mediaQueries } from "@/constants/breakpoints.js";
+import { mediaQueries } from "@/constants/breakpoints";
 import logoUrl from "@/assets/images/logo.png";
+
+interface TrustFeature {
+  icon: Component;
+  title: string;
+  description: string;
+}
+
+interface FooterLink {
+  label: string;
+  href?: string;
+  to?: RouteLocationRaw;
+}
+
+interface FooterMenuColumn {
+  id: string;
+  title: string;
+  links: FooterLink[];
+}
 
 const currentYear = new Date().getFullYear();
 
-const trustFeatures = [
+const trustFeatures: TrustFeature[] = [
   {
     icon: Headset,
     title: "Support",
@@ -53,7 +71,7 @@ const trustFeatures = [
 ];
 
 /** Footer link columns — structure mirrors common e-commerce footers. */
-const menuColumns = [
+const menuColumns: FooterMenuColumn[] = [
   {
     id: "know-us",
     title: "Get to Know Us",
@@ -94,24 +112,23 @@ const menuColumns = [
 ];
 
 /** Which accordion sections are open on mobile (all start collapsed). */
-const openMenus = reactive(
+const openMenus = reactive<Record<string, boolean>>(
   Object.fromEntries(menuColumns.map((column) => [column.id, false])),
 );
 
 /** true from md up — menus stay expanded; toggle is decorative only. */
 const isMdUp = ref(false);
-/** @type {MediaQueryList | null} */
-let mdUpQuery = null;
+let mdUpQuery: MediaQueryList | null = null;
 
 function syncMdUp() {
   isMdUp.value = Boolean(mdUpQuery?.matches);
 }
 
-function isMenuOpen(id) {
+function isMenuOpen(id: string) {
   return isMdUp.value || Boolean(openMenus[id]);
 }
 
-function toggleMenu(id) {
+function toggleMenu(id: string) {
   if (isMdUp.value) return;
   openMenus[id] = !openMenus[id];
 }

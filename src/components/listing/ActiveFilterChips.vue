@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ActiveFilterChips — shows each selected filter as a removable chip,
  * plus a Clear all action appended after the last chip.
@@ -9,22 +9,25 @@
  *
  * Vue idea: v-if removes the element from the DOM (and layout) when false.
  */
-defineProps({
-  chips: {
-    type: Array,
-    default: () => [],
-  },
-});
+import type { ActiveFilterChip } from "@/types/listing";
 
-const emit = defineEmits(["remove", "clear"]);
+withDefaults(
+  defineProps<{
+    chips?: ActiveFilterChip[];
+  }>(),
+  {
+    chips: () => [],
+  },
+);
+
+const emit = defineEmits<{
+  remove: [chip: ActiveFilterChip];
+  clear: [];
+}>();
 </script>
 
 <template>
-  <div
-    v-if="chips.length > 0"
-    class="filter-chips"
-    aria-label="Active filters"
-  >
+  <div v-if="chips.length > 0" class="filter-chips" aria-label="Active filters">
     <ul class="filter-chips__list">
       <li v-for="chip in chips" :key="chip.id" class="filter-chips__item">
         <button

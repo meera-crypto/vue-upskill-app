@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductGrid — toolbar, filters, and product grid.
  *
@@ -17,83 +17,66 @@ import FilterSidebar from "@/components/listing/FilterSidebar.vue";
 import ActiveFilterChips from "@/components/listing/ActiveFilterChips.vue";
 import ProductPagination from "@/components/listing/ProductPagination.vue";
 import SortDropdown from "@/components/listing/SortDropdown.vue";
-import { SORT_OPTIONS } from "@/utils/productSort.js";
-import { SEARCH_MIN_LENGTH } from "@/composables/useProducts.js";
-import { useFocusTrap } from "@/composables/useFocusTrap.js";
-import { LISTING_CONTEXT_KEY } from "@/composables/listingContext.js";
+import { SORT_OPTIONS } from "@/utils/productSort";
+import { SEARCH_MIN_LENGTH } from "@/composables/useProducts";
+import { useFocusTrap } from "@/composables/useFocusTrap";
+import {
+  LISTING_CONTEXT_KEY,
+  type ListingContext,
+} from "@/composables/listingContext";
 
-const props = defineProps({
-  products: {
-    type: Array,
-    required: true,
-  },
-  total: {
-    type: Number,
-    default: 0,
-  },
-  /** Inclusive range for the current page, e.g. { start: 1, end: 12 }. */
-  range: {
-    type: Object,
-    default: () => ({ start: 0, end: 0 }),
-  },
-  searchQuery: {
-    type: String,
-    default: "",
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  /** Catalog still loading — filter option lists show skeletons. */
-  filtersLoading: {
-    type: Boolean,
-    default: false,
-  },
-  error: {
-    type: String,
-    default: null,
-  },
-  /** md+: numbered page controls. False on mobile (Load more instead). */
-  showPagination: {
-    type: Boolean,
-    default: true,
-  },
-  /** Mobile: reveal the next batch of products. */
-  showLoadMore: {
-    type: Boolean,
-    default: false,
-  },
-  page: {
-    type: Number,
-    default: 1,
-  },
-  totalPages: {
-    type: Number,
-    default: 1,
-  },
-  pageItems: {
-    type: Array,
-    default: () => [],
-  },
-  canPrev: {
-    type: Boolean,
-    default: false,
-  },
-  canNext: {
-    type: Boolean,
-    default: false,
-  },
-});
+import type { Product } from "@/types/product";
 
-const listing = inject(LISTING_CONTEXT_KEY);
-if (!listing) {
+const props = withDefaults(
+  defineProps<{
+    products: Product[];
+    total?: number;
+    /** Inclusive range for the current page, e.g. { start: 1, end: 12 }. */
+    range?: { start: number; end: number };
+    searchQuery?: string;
+    loading?: boolean;
+    /** Catalog still loading — filter option lists show skeletons. */
+    filtersLoading?: boolean;
+    error?: string | null;
+    /** md+: numbered page controls. False on mobile (Load more instead). */
+    showPagination?: boolean;
+    /** Mobile: reveal the next batch of products. */
+    showLoadMore?: boolean;
+    page?: number;
+    totalPages?: number;
+    pageItems?: (number | "…")[];
+    canPrev?: boolean;
+    canNext?: boolean;
+  }>(),
+  {
+    total: 0,
+    range: () => ({ start: 0, end: 0 }),
+    searchQuery: "",
+    loading: false,
+    filtersLoading: false,
+    error: null,
+    showPagination: true,
+    showLoadMore: false,
+    page: 1,
+    totalPages: 1,
+    pageItems: () => [],
+    canPrev: false,
+    canNext: false,
+  },
+);
+
+const injectedListing = inject(LISTING_CONTEXT_KEY);
+if (!injectedListing) {
   throw new Error(
     "ProductGrid requires LISTING_CONTEXT_KEY from ProductListingPage",
   );
 }
+/** Narrowed once here so closures below don't lose the "not undefined" check. */
+const listing: ListingContext = injectedListing;
 
 const filtersOpen = ref(false);
-const filterSidebarRef = useTemplateRef("filterSidebarRef");
+const filterSidebarRef =
+  useTemplateRef<InstanceType<typeof FilterSidebar>>("filterSidebarRef");
 const filterDrawerEl = computed(() => {
   const inst = filterSidebarRef.value;
   const el = inst && "$el" in inst ? inst.$el : null;
@@ -118,11 +101,11 @@ onUnmounted(() => {
   document.body.style.overflow = "";
 });
 
-function isFavorite(productId) {
+function isFavorite(productId: Product["id"]) {
   return listing.favorites.includes(productId);
 }
 
-function quantityFor(productId) {
+function quantityFor(productId: Product["id"]) {
   return listing.cart[productId] ?? 0;
 }
 
@@ -151,11 +134,11 @@ const showEmptyFilterActions = computed(
   () => Boolean(props.searchQuery.trim()) || listing.hasActiveFilters,
 );
 
-function onPriceMin(value) {
+function onPriceMin(value: number) {
   listing.setPriceRange(value, listing.filters.priceMax);
 }
 
-function onPriceMax(value) {
+function onPriceMax(value: number) {
   listing.setPriceRange(listing.filters.priceMin, value);
 }
 </script>

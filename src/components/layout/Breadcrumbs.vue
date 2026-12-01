@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Breadcrumbs — shared trail for Favorites, Cart, and Product details.
  *
@@ -6,28 +6,17 @@
  * - `items` prop: array of `{ label, to? }`
  * - items with `to` render as RouterLink; the last item is the current page
  * - Parents build the trail; this component only renders it
- *
- *
  */
-defineProps({
-  items: {
-    type: Array,
-    required: true,
-    validator(value) {
-      return (
-        Array.isArray(value) &&
-        value.length > 0 &&
-        value.every(
-          (item) =>
-            item &&
-            typeof item === "object" &&
-            typeof item.label === "string" &&
-            item.label.trim().length > 0,
-        )
-      );
-    },
-  },
-});
+import type { RouteLocationRaw } from "vue-router";
+
+export interface BreadcrumbItem {
+  label: string;
+  to?: RouteLocationRaw;
+}
+
+defineProps<{
+  items: BreadcrumbItem[];
+}>();
 </script>
 
 <template>

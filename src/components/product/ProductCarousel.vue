@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductCarousel — shared horizontal product row with overlay arrows.
  *
@@ -12,40 +12,31 @@
  */
 import { computed, useTemplateRef, toRef } from "vue";
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
-import { useHorizontalScroll } from "@/composables/useHorizontalScroll.js";
+import { useHorizontalScroll } from "@/composables/useHorizontalScroll";
 
-const props = defineProps({
-  /** Section heading text. */
-  title: {
-    type: String,
-    required: true,
+const props = withDefaults(
+  defineProps<{
+    /** Section heading text. */
+    title: string;
+    /** Unique id for the heading (aria-labelledby). */
+    headingId: string;
+    /** Accessible name for the scroll list. */
+    listLabel: string;
+    /**
+     * Any value that changes when items change (e.g. product count).
+     * Triggers a remeasure so arrows stay correct.
+     */
+    watchKey?: string | number | boolean;
+    /** Extra classes on the section (e.g. product-carousel--details). */
+    sectionClass?: string;
+  }>(),
+  {
+    watchKey: 0,
+    sectionClass: "",
   },
-  /** Unique id for the heading (aria-labelledby). */
-  headingId: {
-    type: String,
-    required: true,
-  },
-  /** Accessible name for the scroll list. */
-  listLabel: {
-    type: String,
-    required: true,
-  },
-  /**
-   * Any value that changes when items change (e.g. product count).
-   * Triggers a remeasure so arrows stay correct.
-   */
-  watchKey: {
-    type: [String, Number, Boolean],
-    default: 0,
-  },
-  /** Extra classes on the section (e.g. product-carousel--details). */
-  sectionClass: {
-    type: String,
-    default: "",
-  },
-});
+);
 
-const scrollEl = useTemplateRef("scrollEl");
+const scrollEl = useTemplateRef<HTMLElement>("scrollEl");
 const watchKeyRef = toRef(props, "watchKey");
 
 const { canOverflow, canScrollLeft, canScrollRight, scrollByDirection } =

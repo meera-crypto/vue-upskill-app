@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * ProductRating — star badge + score + optional review count.
  *
@@ -6,29 +6,21 @@
  * (never invent stars). `tone` maps to shared `.rating-badge--*` colors.
  * `size="lg"` is used on product details for a slightly larger badge.
  */
-defineProps({
-  rating: {
-    type: Number,
-    required: true,
+withDefaults(
+  defineProps<{
+    rating: number;
+    reviewCount?: number | null;
+    tone?: string | null;
+    label?: string;
+    size?: "md" | "lg";
+  }>(),
+  {
+    reviewCount: null,
+    tone: "",
+    label: "",
+    size: "md",
   },
-  reviewCount: {
-    type: Number,
-    default: null,
-  },
-  tone: {
-    type: String,
-    default: "",
-  },
-  label: {
-    type: String,
-    default: "",
-  },
-  size: {
-    type: String,
-    default: "md",
-    validator: (value) => ["md", "lg"].includes(value),
-  },
-});
+);
 </script>
 
 <template>

@@ -1,4 +1,4 @@
-/* Single product card — mobile-first (see breakpoints.css)
+/* Single product card — mobile-first (aligned with src/constants/breakpoints.ts)
  *
  * base (< md): image + details in a row, full-width cart CTA below.
  * md+: vertical card with the same full-width cart CTA.

@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 /**
  * Header: logo | search | categories | home / favorites / cart / profile.
  *
@@ -25,53 +25,48 @@ import {
 } from "vue";
 import { Home, Heart, User, ChevronLeft, ChevronRight } from "@lucide/vue";
 import logoUrl from "@/assets/images/logo.png";
-import { getCategoryIcon } from "@/utils/categoryIcons.js";
-import { useWishlist } from "@/composables/useWishlist.js";
+import { getCategoryIcon } from "@/utils/categoryIcons";
+import { useWishlist } from "@/composables/useWishlist";
 import ProductSearch from "@/components/listing/ProductSearch.vue";
 import CartButton from "@/components/cart/CartButton.vue";
 
-const props = defineProps({
-  /** Bound from the page via v-model:search-query */
-  searchQuery: {
-    type: String,
-    default: "",
+const props = withDefaults(
+  defineProps<{
+    /** Bound from the page via v-model:search-query */
+    searchQuery?: string;
+    /** From useAppHeader → category chips */
+    categories?: Array<{ value: string; label: string }>;
+    /** Currently selected category slugs (listing only; empty on cart/favorites) */
+    selectedCategories?: string[];
+  }>(),
+  {
+    searchQuery: "",
+    categories: () => [],
+    selectedCategories: () => [],
   },
-  /** From useAppHeader → category chips */
-  categories: {
-    type: Array,
-    default: () => [],
-  },
-  /** Currently selected category slugs (listing only; empty on cart/favorites) */
-  selectedCategories: {
-    type: Array,
-    default: () => [],
-  },
-});
+);
 
-const emit = defineEmits([
-  "update:searchQuery",
-  "submit-search",
-  "clear-search",
-  "toggle-category",
-]);
+const emit = defineEmits<{
+  "update:searchQuery": [value: string];
+  "submit-search": [];
+  "clear-search": [];
+  "toggle-category": [value: string];
+}>();
 
 const { favoriteCount } = useWishlist();
 
 /** Used so the mobile filter drawer can sit below header + search + categories. */
-const headerEl = useTemplateRef("headerEl");
+const headerEl = useTemplateRef<HTMLElement>("headerEl");
 /** The overflow-x list we scroll with the arrow buttons. */
-const categoriesScroll = useTemplateRef("categoriesScroll");
+const categoriesScroll = useTemplateRef<HTMLElement>("categoriesScroll");
 
 const canScrollLeft = ref(false);
 const canScrollRight = ref(false);
 
-/** @type {ResizeObserver | null} */
-let headerResizeObserver = null;
-/** @type {ResizeObserver | null} */
-let categoriesResizeObserver = null;
+let headerResizeObserver: ResizeObserver | null = null;
+let categoriesResizeObserver: ResizeObserver | null = null;
 /** Tracked so we can remove the scroll listener before rebinding. */
-/** @type {HTMLElement | null} */
-let categoriesScrollEl = null;
+let categoriesScrollEl: HTMLElement | null = null;
 
 function syncHeaderHeight() {
   const height = headerEl.value?.offsetHeight ?? 0;
@@ -100,7 +95,7 @@ function updateCategoryScrollState() {
 }
 
 /** Scroll about 60% of the visible width so users can see overlapping context. */
-function scrollCategories(direction) {
+function scrollCategories(direction: number) {
   const el = categoriesScroll.value;
   if (!el) return;
 
@@ -135,7 +130,7 @@ function bindCategoryScrollObservers() {
   updateCategoryScrollState();
 }
 
-function isCategorySelected(value) {
+function isCategorySelected(value: string) {
   return props.selectedCategories.includes(value);
 }
 
