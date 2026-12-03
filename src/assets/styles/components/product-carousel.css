@@ -9,7 +9,6 @@
 
 /* Details page: tighter spacing under the previous section */
 .product-carousel--details {
-  padding-block: 0.5rem 0;
   border-top: 1px solid var(--color-border);
 }
 
@@ -32,7 +31,7 @@
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: var(--gap-12);
+  gap: var(--gap-20);
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
