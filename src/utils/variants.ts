@@ -96,8 +96,9 @@ export function formatSelectedOptions(
   options: Record<string, string> | null | undefined,
 ): string {
   if (!options || typeof options !== "object") return "";
-  return Object.values(options)
-    .filter((value) => typeof value === "string" && value.trim())
+  return Object.entries(options)
+    .filter(([, value]) => typeof value === "string" && value.trim())
+    .map(([name, value]) => `${name}: ${value.trim()}`)
     .join(" / ");
 }
 

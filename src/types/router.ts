@@ -58,6 +58,20 @@ export interface RouteNamedMap {
 
   cart: RouteRecordInfo<"cart", "/cart", Record<never, never>, Record<never, never>>;
 
+  checkout: RouteRecordInfo<
+    "checkout",
+    "/checkout",
+    Record<never, never>,
+    Record<never, never>
+  >;
+
+  "order-confirmation": RouteRecordInfo<
+    "order-confirmation",
+    "/order/:id",
+    { id: string | number },
+    { id: string }
+  >;
+
   account: RouteRecordInfo<
     "account",
     "/account",

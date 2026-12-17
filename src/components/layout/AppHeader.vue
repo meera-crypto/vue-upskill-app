@@ -11,6 +11,9 @@
  * The category strip is always mounted (skeleton chips while the catalog
  * loads) so header height does not jump when real categories arrive.
  *
+ * Category strip uses native overflow scroll + arrows (not Swiper) — chips are
+ * a nav strip, not a carousel.
+ *
  * Mounted once from App.vue (useAppHeader). Cart / favorites counts come from
  * shared composables so badges stay in sync. RouterLink powers Home / Favorites / Cart / Profile.
  */

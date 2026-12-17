@@ -66,17 +66,17 @@ export function useFocusTrap(
 
     const first = focusable[0]!;
     const last = focusable[focusable.length - 1]!;
-    const active = document.activeElement;
+    const focusedEl = document.activeElement;
 
     if (event.shiftKey) {
-      if (active === first || !root.contains(active)) {
+      if (focusedEl === first || !root.contains(focusedEl)) {
         event.preventDefault();
         last.focus();
       }
       return;
     }
 
-    if (active === last || !root.contains(active)) {
+    if (focusedEl === last || !root.contains(focusedEl)) {
       event.preventDefault();
       first.focus();
     }
@@ -108,15 +108,18 @@ export function useFocusTrap(
     previouslyFocused = null;
   }
 
+  // flush: "post" waits until v-if / Teleport painted so template refs exist
+  // (pre-flush would still see null).
   watch(
     () => Boolean(unref(activeSource)),
-    (active) => {
-      if (active) {
+    (isActive) => {
+      if (isActive) {
         void activate();
       } else {
         deactivate();
       }
     },
+    { flush: "post" },
   );
 
   onUnmounted(() => {

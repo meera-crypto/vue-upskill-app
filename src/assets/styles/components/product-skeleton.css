@@ -100,8 +100,7 @@
     border-bottom: none;
     padding-block: 0;
     border-radius: var(--radius-16);
-    box-shadow: 0 2px 5px
-      color-mix(in srgb, var(--color-secondary) 12%, transparent);
+    box-shadow: var(--shadow-card);
   }
 
   .product-skeleton__media {

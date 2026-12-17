@@ -1,0 +1,125 @@
+/* Order confirmation — post-checkout receipt */
+
+.order-confirmation {
+  padding-block: 1.5rem 3rem;
+  min-height: 50vh;
+}
+
+.order-confirmation__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-24);
+}
+
+.order-confirmation__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-8);
+}
+
+.order-confirmation__title {
+  margin: 0;
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-h3);
+  color: var(--color-primary);
+}
+
+.order-confirmation__lede {
+  margin: 0;
+  color: var(--color-gray);
+  max-width: 40rem;
+}
+
+.order-confirmation__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--gap-24);
+}
+
+.order-confirmation__block {
+  padding: var(--gap-20);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-16);
+  background: var(--color-tertiary);
+}
+
+.order-confirmation__heading {
+  margin: 0 0 var(--gap-16);
+  font-size: var(--font-size-h5);
+  color: var(--color-secondary);
+}
+
+.order-confirmation__lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-16);
+}
+
+.order-confirmation__line {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  gap: var(--gap-12);
+  align-items: start;
+}
+
+.order-confirmation__image {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+  border-radius: var(--radius-8);
+  background: var(--bg-media);
+}
+
+.order-confirmation__name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.order-confirmation__meta,
+.order-confirmation__detail {
+  margin: 0.2rem 0 0;
+  color: var(--color-gray);
+  font-size: var(--font-size-sm);
+}
+
+.order-confirmation__price {
+  margin: 0;
+  font-weight: 600;
+}
+
+.order-confirmation__totals {
+  margin-top: var(--gap-16);
+  padding-top: var(--gap-12);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-8);
+}
+
+.order-confirmation__total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-12);
+}
+
+.order-confirmation__total-row--grand {
+  margin-top: var(--gap-4);
+  padding-top: var(--gap-8);
+  border-top: 1px solid var(--color-border);
+  font-size: 1.125rem;
+}
+
+.order-confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-12);
+}
+
+@media (min-width: 768px) {
+  .order-confirmation__grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

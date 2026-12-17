@@ -7,11 +7,11 @@
  * keeping different chrome around the buy box.
  */
 import { computed, ref, watch } from "vue";
-import { Minus, Plus, Star } from "@lucide/vue";
 import { hasValidDiscount } from "@/utils/productModel";
-import { getRatingBadgeTone } from "@/utils/ratingBadge";
+import { getProductRatingProps } from "@/utils/ratingBadge";
 import { formatSelectedOptions } from "@/utils/variants";
 import ProductRating from "@/components/product/ProductRating.vue";
+import QuantityStepper from "@/components/QuantityStepper.vue";
 import type { Product, ProductOption, ProductVariant } from "@/types/product";
 
 const props = withDefaults(
@@ -59,7 +59,8 @@ const emit = defineEmits<{
   "open-compare": [];
 }>();
 
-const quantityInput = ref("1");
+/** Qty before add — shared QuantityStepper (same pill design as cart). */
+const quantity = ref(1);
 
 const showDiscount = computed(() => hasValidDiscount(props.product));
 
@@ -68,34 +69,7 @@ const discountPercentLabel = computed(() => {
   return `${Math.round(Number(props.product.discountPercentage))}% off`;
 });
 
-const hasRating = computed(() => typeof props.product?.rating === "number");
-
-const ratingBadgeTone = computed(() =>
-  getRatingBadgeTone(props.product?.rating),
-);
-
-const ratingLabel = computed(() => {
-  if (!hasRating.value) return "";
-  const score = (props.product.rating as number).toFixed(1);
-  const reviews = props.product.reviewCount;
-  if (typeof reviews === "number" && reviews > 0) {
-    return `${score} out of 5 stars, ${reviews} review${reviews === 1 ? "" : "s"}`;
-  }
-  return `${score} out of 5 stars`;
-});
-
-const resolvedQuantity = computed(() => {
-  const raw = String(quantityInput.value).trim();
-  if (!raw) return null;
-  const n = Math.floor(Number(raw));
-  if (!Number.isFinite(n) || n < 1) return null;
-  return Math.min(props.maxQuantity, n);
-});
-
-const canDecreaseQty = computed(() => (resolvedQuantity.value ?? 1) > 1);
-const canIncreaseQty = computed(
-  () => (resolvedQuantity.value ?? 0) < props.maxQuantity,
-);
+const ratingProps = computed(() => getProductRatingProps(props.product));
 
 const displaySku = computed(() => {
   if (props.activeVariant?.sku) return String(props.activeVariant.sku);
@@ -136,40 +110,24 @@ const infoRows = computed(() => {
 watch(
   () => props.product?.id,
   () => {
-    quantityInput.value = "1";
+    quantity.value = 1;
   },
 );
 
 watch(
   () => props.maxQuantity,
   (max) => {
-    const n = Math.floor(Number(quantityInput.value));
-    if (Number.isFinite(n) && n > max) {
-      quantityInput.value = String(max);
+    const safeMax = Math.max(1, Math.floor(Number(max) || 1));
+    if (quantity.value > safeMax) {
+      quantity.value = safeMax;
     }
   },
 );
 
-function setQtyInput(n: number) {
-  const clamped = Math.min(props.maxQuantity, Math.max(1, Math.floor(n)));
-  quantityInput.value = String(clamped);
-}
-
-function decreaseQty() {
-  setQtyInput((resolvedQuantity.value ?? 1) - 1);
-}
-
-function increaseQty() {
-  setQtyInput((resolvedQuantity.value ?? 0) + 1);
-}
-
-function onQtyBlur() {
-  const qty = resolvedQuantity.value;
-  quantityInput.value = String(qty == null ? 1 : qty);
-}
-
 function quantityForCart(): number | null {
-  return resolvedQuantity.value;
+  const n = Math.floor(Number(quantity.value));
+  if (!Number.isFinite(n) || n < 1) return null;
+  return Math.min(props.maxQuantity, n);
 }
 
 defineExpose({ quantityForCart });
@@ -201,23 +159,7 @@ function onBuyOrNotify() {
       {{ displayName }}
     </h1>
 
-    <ProductRating
-      v-if="hasRating"
-      size="lg"
-      :rating="product.rating!"
-      :review-count="product.reviewCount"
-      :tone="ratingBadgeTone"
-      :label="ratingLabel"
-    >
-      <template #icon>
-        <Star
-          class="rating-badge__icon"
-          :size="16"
-          fill="currentColor"
-          aria-hidden="true"
-        />
-      </template>
-    </ProductRating>
+    <ProductRating v-if="ratingProps" v-bind="ratingProps" size="lg" />
 
     <div class="product-details__pricing">
       <p class="product-details__price">${{ displayPrice.toFixed(2) }}</p>
@@ -321,59 +263,20 @@ function onBuyOrNotify() {
       </div>
     </div>
 
-    <ul
-      v-if="product.tags?.length"
-      class="product-details__tags"
-      aria-label="Tags"
-    >
-      <li v-for="tag in product.tags" :key="tag" class="product-details__tag">
-        {{ tag }}
-      </li>
-    </ul>
-
     <div class="product-details__buy-box">
       <div class="product-details__purchase-row">
         <div class="product-details__qty">
           <span id="product-qty-label" class="product-details__qty-label">
             Quantity
           </span>
-          <div
-            class="product-details__qty-stepper"
-            role="group"
+          <QuantityStepper
+            input-id="product-qty"
+            v-model="quantity"
+            :min="1"
+            :max="maxQuantity"
+            :disabled="!canPurchase"
             aria-labelledby="product-qty-label"
-          >
-            <button
-              type="button"
-              class="product-details__qty-btn"
-              :disabled="!canPurchase || !canDecreaseQty"
-              aria-label="Decrease quantity"
-              @click="decreaseQty"
-            >
-              <Minus :size="20" aria-hidden="true" />
-            </button>
-            <input
-              id="product-qty"
-              v-model="quantityInput"
-              class="product-details__qty-input"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              :max="maxQuantity"
-              step="1"
-              :disabled="!canPurchase"
-              :aria-label="`Quantity (max ${maxQuantity})`"
-              @blur="onQtyBlur"
-            />
-            <button
-              type="button"
-              class="product-details__qty-btn"
-              :disabled="!canPurchase || !canIncreaseQty"
-              aria-label="Increase quantity"
-              @click="increaseQty"
-            >
-              <Plus :size="20" aria-hidden="true" />
-            </button>
-          </div>
+          />
         </div>
 
         <button

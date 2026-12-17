@@ -5,23 +5,38 @@
  * Variant / purchase readiness comes from `useVariantSelection` — the same
  * composable the details page uses — so option rules stay in one place.
  */
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { RouterLink } from "vue-router";
-import { ChevronLeft, ChevronRight, Heart, Star, X } from "@lucide/vue";
+import { ChevronLeft, ChevronRight, Heart, X } from "@lucide/vue";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import { A11y, Navigation } from "swiper/modules";
 import {
   PRODUCT_IMAGE_FALLBACK,
   hasValidDiscount,
 } from "@/utils/productModel";
+import { asSwiperHandle, type SwiperHandle } from "@/types/swiper";
 import { productDetailsTo } from "@/utils/productRoutes";
-import { getRatingBadgeTone } from "@/utils/ratingBadge";
+import { getProductRatingProps } from "@/utils/ratingBadge";
 import { useCart } from "@/composables/useCart";
 import { useToast } from "@/composables/useToast";
-import { useFocusTrap } from "@/composables/useFocusTrap";
+import { useFocusTrap } from "@/composables/focusTrap";
 import { useVariantSelection } from "@/composables/useVariantSelection";
 import { cartLineKey } from "@/utils/variants";
 import ProductPrice from "@/components/product/ProductPrice.vue";
 import ProductRating from "@/components/product/ProductRating.vue";
 import type { Product, ProductVariant } from "@/types/product";
+
+import "swiper/css";
+import "swiper/css/a11y";
+import "swiper/css/navigation";
 
 const props = withDefaults(
   defineProps<{
@@ -49,7 +64,11 @@ const toast = useToast();
 const { isInCart } = useCart();
 
 const dialogEl = ref<HTMLElement | null>(null);
-const selectedImageIndex = ref(0);
+const gallerySwiper = ref<SwiperHandle | null>(null);
+const galleryPrevEl = useTemplateRef<HTMLButtonElement>("galleryPrevEl");
+const galleryNextEl = useTemplateRef<HTMLButtonElement>("galleryNextEl");
+const navigationReady = ref(false);
+const galleryModules = [A11y, Navigation];
 
 const isOpen = computed({
   get: () => props.open,
@@ -115,21 +134,7 @@ const discountPercentLabel = computed(() => {
   return `${Math.round(Number(props.product.discountPercentage))}% off`;
 });
 
-const hasRating = computed(() => typeof props.product?.rating === "number");
-
-const ratingBadgeTone = computed(() =>
-  getRatingBadgeTone(props.product?.rating),
-);
-
-const ratingLabel = computed(() => {
-  if (!hasRating.value) return "";
-  const score = (props.product.rating as number).toFixed(1);
-  const reviews = props.product.reviewCount;
-  if (typeof reviews === "number" && reviews > 0) {
-    return `${score} out of 5 stars, ${reviews} review${reviews === 1 ? "" : "s"}`;
-  }
-  return `${score} out of 5 stars`;
-});
+const ratingProps = computed(() => getProductRatingProps(props.product));
 
 const galleryImages = computed(() => {
   const raw = Array.isArray(props.product?.images) ? props.product.images : [];
@@ -153,17 +158,14 @@ const galleryImages = computed(() => {
 });
 
 const canShowGalleryArrows = computed(() => galleryImages.value.length > 1);
-const canGoPrevImage = computed(() => selectedImageIndex.value > 0);
-const canGoNextImage = computed(
-  () => selectedImageIndex.value < galleryImages.value.length - 1,
-);
 
-const displayImage = computed(
-  () =>
-    galleryImages.value[selectedImageIndex.value] ??
-    galleryImages.value[0] ??
-    PRODUCT_IMAGE_FALLBACK,
-);
+const galleryNavigation = computed(() => {
+  if (!navigationReady.value || !canShowGalleryArrows.value) return false;
+  return {
+    prevEl: galleryPrevEl.value,
+    nextEl: galleryNextEl.value,
+  };
+});
 
 const selectedInCart = computed(() => {
   if (!hasVariants.value) {
@@ -192,16 +194,30 @@ const stockLabel = computed(() => {
   return "In stock";
 });
 
+function onGallerySwiper(swiper: unknown) {
+  gallerySwiper.value = asSwiperHandle(swiper);
+}
+
+async function slideGalleryTo(index: number) {
+  if (index < 0 || index >= galleryImages.value.length) return;
+  await nextTick();
+  gallerySwiper.value?.slideTo(index);
+}
+
 watch(
   () => props.open,
   async (open) => {
     if (open) {
       setOptions(props.initialOptions || {});
-      selectedImageIndex.value = 0;
       document.body.style.overflow = "hidden";
       await nextTick();
+      navigationReady.value = true;
+      gallerySwiper.value?.slideTo(0, 0);
+      gallerySwiper.value?.update();
       return;
     }
+    navigationReady.value = false;
+    gallerySwiper.value = null;
     document.body.style.overflow = "";
   },
 );
@@ -211,7 +227,7 @@ watch(
   () => {
     if (props.open) {
       setOptions(props.initialOptions || {});
-      selectedImageIndex.value = 0;
+      void slideGalleryTo(0);
     }
   },
 );
@@ -224,14 +240,18 @@ watch(activeVariant, (variant) => {
     index >= 0 &&
     index < galleryImages.value.length
   ) {
-    selectedImageIndex.value = index;
+    void slideGalleryTo(index);
     return;
   }
   const variantImage =
     typeof variant.image === "string" ? variant.image.trim() : "";
   if (!variantImage) return;
   const match = galleryImages.value.indexOf(variantImage);
-  if (match >= 0) selectedImageIndex.value = match;
+  if (match >= 0) void slideGalleryTo(match);
+});
+
+onMounted(() => {
+  if (props.open) navigationReady.value = true;
 });
 
 onUnmounted(() => {
@@ -251,16 +271,6 @@ function onImageError(event: Event) {
   if (img.src !== PRODUCT_IMAGE_FALLBACK) {
     img.src = PRODUCT_IMAGE_FALLBACK;
   }
-}
-
-function goToPrevImage() {
-  if (!canGoPrevImage.value) return;
-  selectedImageIndex.value -= 1;
-}
-
-function goToNextImage() {
-  if (!canGoNextImage.value) return;
-  selectedImageIndex.value += 1;
 }
 
 function onAddToCart() {
@@ -325,30 +335,47 @@ function onViewDetails() {
 
         <div class="quick-view__main">
           <div class="quick-view__media">
-            <img
-              class="quick-view__image"
-              :src="displayImage"
-              :alt="displayName"
-              width="360"
-              height="360"
-              @error="onImageError"
-            />
+            <Swiper
+              class="quick-view__gallery"
+              :modules="galleryModules"
+              :slides-per-view="1"
+              :allow-touch-move="canShowGalleryArrows"
+              :navigation="galleryNavigation"
+              :a11y="{
+                enabled: true,
+                prevSlideMessage: 'Previous image',
+                nextSlideMessage: 'Next image',
+              }"
+              @swiper="onGallerySwiper"
+            >
+              <SwiperSlide
+                v-for="(url, index) in galleryImages"
+                :key="`${url}-${index}`"
+              >
+                <img
+                  class="quick-view__image"
+                  :src="url"
+                  :alt="displayName"
+                  width="360"
+                  height="360"
+                  @error="onImageError"
+                />
+              </SwiperSlide>
+            </Swiper>
             <template v-if="canShowGalleryArrows">
               <button
+                ref="galleryPrevEl"
                 type="button"
                 class="quick-view__gallery-arrow quick-view__gallery-arrow--prev"
-                :disabled="!canGoPrevImage"
                 aria-label="Previous image"
-                @click="goToPrevImage"
               >
                 <ChevronLeft :size="24" aria-hidden="true" />
               </button>
               <button
+                ref="galleryNextEl"
                 type="button"
                 class="quick-view__gallery-arrow quick-view__gallery-arrow--next"
-                :disabled="!canGoNextImage"
                 aria-label="Next image"
-                @click="goToNextImage"
               >
                 <ChevronRight :size="24" aria-hidden="true" />
               </button>
@@ -458,22 +485,7 @@ function onViewDetails() {
               </div>
             </div>
 
-            <ProductRating
-              v-if="hasRating"
-              :rating="product.rating!"
-              :review-count="product.reviewCount"
-              :tone="ratingBadgeTone"
-              :label="ratingLabel"
-            >
-              <template #icon>
-                <Star
-                  class="rating-badge__icon"
-                  :size="14"
-                  fill="currentColor"
-                  aria-hidden="true"
-                />
-              </template>
-            </ProductRating>
+            <ProductRating v-if="ratingProps" v-bind="ratingProps" />
 
             <ProductPrice
               :price="displayPrice"

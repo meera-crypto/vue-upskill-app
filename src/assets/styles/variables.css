@@ -13,12 +13,19 @@
   --color-pink: #c2185b;
   --color-danger: #af1a18;
   --color-border: #ebe3df;
+  --color-success: #008000;
 
   --bg-category-banner: linear-gradient(
     135deg,
     var(--color-cool-blue) 0%,
     var(--color-soft-white) 55%,
     color-mix(in srgb, var(--color-primary) 8%, var(--color-soft-white)) 100%
+  );
+  /* Soft fill behind product / cart media before the image loads */
+  --bg-media: color-mix(
+    in srgb,
+    var(--color-neutral) 16%,
+    var(--color-tertiary)
   );
 
   /* Container */
@@ -96,6 +103,14 @@
    * 44×44 CSS px — WCAG 2.5.5 Target Size (Enhanced) / common mobile HIG.
    */
   --touch-target-min: 2.75rem; /* 44px */
+
+  /*
+   * Elevation — shared shadows for icon controls and cards.
+   */
+  --shadow-icon: 0 1px 4px
+    color-mix(in srgb, var(--color-secondary) 18%, transparent);
+  --shadow-card: 0 2px 5px
+    color-mix(in srgb, var(--color-secondary) 12%, transparent);
 }
 
 /* md (768px) — tablet+ */

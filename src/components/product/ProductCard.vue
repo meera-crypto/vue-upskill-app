@@ -22,14 +22,14 @@
  */
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { Eye, Heart, Star, X } from "@lucide/vue";
+import { Eye, Heart, X } from "@lucide/vue";
 import {
   PRODUCT_IMAGE_FALLBACK,
   hasValidDiscount,
 } from "@/utils/productModel";
 import { mediaQueries } from "@/constants/breakpoints";
 import { productDetailsTo } from "@/utils/productRoutes";
-import { getRatingBadgeTone } from "@/utils/ratingBadge";
+import { getProductRatingProps } from "@/utils/ratingBadge";
 import { productHasVariants } from "@/utils/variants";
 import ProductPrice from "@/components/product/ProductPrice.vue";
 import ProductRating from "@/components/product/ProductRating.vue";
@@ -115,23 +115,8 @@ const discountPercentLabel = computed(() => {
   return `${Math.round(Number(props.product.discountPercentage))}% off`;
 });
 
-/** Only show rating when the API gave us a real number — never invent stars. */
-const hasRating = computed(() => typeof props.product.rating === "number");
-
-/** CSS modifier for the badge background (red → green by score). */
-const ratingBadgeTone = computed(() =>
-  getRatingBadgeTone(props.product.rating),
-);
-
-const ratingLabel = computed(() => {
-  if (!hasRating.value) return "";
-  const score = (props.product.rating as number).toFixed(1);
-  const reviews = props.product.reviewCount;
-  if (typeof reviews === "number" && reviews > 0) {
-    return `${score} out of 5 stars, ${reviews} review${reviews === 1 ? "" : "s"}`;
-  }
-  return `${score} out of 5 stars`;
-});
+/** Shared rating props — null when the API did not give a real number. */
+const ratingProps = computed(() => getProductRatingProps(props.product));
 
 const displayImage = computed(() => props.product.image);
 
@@ -217,6 +202,8 @@ function onQuickViewAddToCart(
   variant: ProductVariant | null = null,
 ) {
   emit("add-to-cart", product, variant);
+  /* Close so the cart offcanvas isn’t stacked under the dialog. */
+  quickViewOpen.value = false;
 }
 </script>
 
@@ -336,22 +323,7 @@ function onQuickViewAddToCart(
           class="product-card__body-link product-card__body-link--details"
           :aria-label="`View ${displayName} pricing`"
         >
-          <ProductRating
-            v-if="hasRating"
-            :rating="product.rating!"
-            :review-count="product.reviewCount"
-            :tone="ratingBadgeTone"
-            :label="ratingLabel"
-          >
-            <template #icon>
-              <Star
-                class="rating-badge__icon"
-                :size="14"
-                fill="currentColor"
-                aria-hidden="true"
-              />
-            </template>
-          </ProductRating>
+          <ProductRating v-if="ratingProps" v-bind="ratingProps" />
 
           <ProductPrice
             :price="displayPrice"

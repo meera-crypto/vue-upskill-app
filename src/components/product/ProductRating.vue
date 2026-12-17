@@ -3,10 +3,17 @@
  * ProductRating — star badge + score + optional review count.
  *
  * Only render this when the parent already knows a real rating exists
- * (never invent stars). `tone` maps to shared `.rating-badge--*` colors.
+ * (never invent stars). Prefer `getProductRatingProps(product)` from
+ * `@/utils/ratingBadge` and `v-bind` the result.
+ *
+ * `tone` maps to shared `.rating-badge--*` colors.
  * `size="lg"` is used on product details for a slightly larger badge.
+ * Default star icon lives here so parents don’t repeat the Lucide slot.
  */
-withDefaults(
+import { computed, useSlots } from "vue";
+import { Star } from "@lucide/vue";
+
+const props = withDefaults(
   defineProps<{
     rating: number;
     reviewCount?: number | null;
@@ -21,6 +28,10 @@ withDefaults(
     size: "md",
   },
 );
+
+const slots = useSlots();
+const hasCustomIcon = computed(() => Boolean(slots.icon));
+const iconSize = computed(() => (props.size === "lg" ? 16 : 14));
 </script>
 
 <template>
@@ -32,7 +43,14 @@ withDefaults(
     ]"
     :aria-label="label"
   >
-    <slot name="icon" />
+    <slot v-if="hasCustomIcon" name="icon" />
+    <Star
+      v-else
+      class="rating-badge__icon"
+      :size="iconSize"
+      fill="currentColor"
+      aria-hidden="true"
+    />
     <span class="rating-badge__score">
       {{ rating.toFixed(1) }}
     </span>

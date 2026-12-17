@@ -7,24 +7,27 @@
  * - Left: serif headline, category copy, explore link
  * - Right: existing `ProductCard` for a product from the active category
  *
- * Slider behavior:
- * - One slide per storefront category that has products in the catalog
- * - Dots + autoplay + mobile swipe change the active slide
+ * Slider behavior (Swiper):
+ * - One SwiperSlide per storefront category that has products
+ * - Fade transition + dots + autoplay + touch swipe
  * - Explore CTA opens that category page
  *
  * Vue concepts:
  * - computed() — build slides from the shared catalog + category banners
- * - ref() — active slide index
- * - onMounted / onUnmounted — autoplay timer lifecycle
+ * - Swiper / SwiperSlide — library components; modules passed as props
+ * - @swiper / @slideChange — keep a handle for focus pause + heading id
  * - ProductCard emits — same cart/favorites flow as Recently Viewed
- * - touch events — swipe left/right without blocking vertical page scroll
  */
-import { computed, ref, watch, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { ChevronDown } from "@lucide/vue";
+import { ArrowRight } from "@lucide/vue";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import { A11y, Autoplay, EffectFade, Pagination } from "swiper/modules";
 import ProductCard from "@/components/product/ProductCard.vue";
+import { asSwiperHandle, type SwiperHandle } from "@/types/swiper";
 import { useProducts } from "@/composables/useProducts";
 import { useCart } from "@/composables/useCart";
+import { useCartDrawer } from "@/composables/useCartDrawer";
 import { useWishlist } from "@/composables/useWishlist";
 import { useToast } from "@/composables/useToast";
 import {
@@ -34,6 +37,11 @@ import {
 import { listingTo } from "@/utils/listingRoutes";
 import { productDetailsTo } from "@/utils/productRoutes";
 import type { Product, ProductVariant } from "@/types/product";
+
+import "swiper/css";
+import "swiper/css/a11y";
+import "swiper/css/effect-fade";
+import "swiper/css/pagination";
 
 /** Preferred slide order when those categories exist in the catalog. */
 const PREFERRED_SLIDES = ["beauty", "home", "womens", "gadgets"] as const;
@@ -97,19 +105,18 @@ const router = useRouter();
 const toast = useToast();
 const { catalog, loading } = useProducts();
 const { cartQuantities, addToCart } = useCart();
+const { open: openCartDrawer } = useCartDrawer();
 const { isFavorite, toggleFavorite } = useWishlist();
 
-const activeIndex = ref(0);
-const isPaused = ref(false);
-
-let autoplayId: ReturnType<typeof setInterval> | null = null;
 const AUTOPLAY_MS = 4000;
-
-/** Touch swipe tracking (mobile). */
 const SWIPE_THRESHOLD_PX = 48;
-let swipeStartX = 0;
-let swipeStartY = 0;
-let swipeActive = false;
+
+const swiperModules = [A11y, Autoplay, EffectFade, Pagination];
+const swiperInstance = ref<SwiperHandle | null>(null);
+const activeIndex = ref(0);
+const prefersReducedMotion = ref(false);
+
+let motionQuery: MediaQueryList | null = null;
 
 interface HeroSlide {
   category: string;
@@ -165,62 +172,71 @@ const slides = computed<HeroSlide[]>(() => {
   });
 });
 
-const activeSlide = computed(() => slides.value[activeIndex.value] ?? null);
-
 const headingId = "hero-heading";
 
-watch(slides, (next) => {
-  if (!next.length) {
-    activeIndex.value = 0;
-    return;
-  }
-  if (activeIndex.value >= next.length) {
-    activeIndex.value = 0;
-  }
+const canSlide = computed(() => slides.value.length > 1);
+
+const autoplayOptions = computed(() => {
+  if (!canSlide.value || prefersReducedMotion.value) return false;
+  return {
+    delay: AUTOPLAY_MS,
+    disableOnInteraction: false,
+    pauseOnMouseEnter: true,
+  };
 });
 
-function goToSlide(index: number) {
-  if (!slides.value.length) return;
-  const max = slides.value.length;
-  activeIndex.value = ((index % max) + max) % max;
+const paginationOptions = computed(() => {
+  if (!canSlide.value) return false;
+  return {
+    clickable: true,
+    bulletClass: "hero__dot",
+    bulletActiveClass: "hero__dot--active",
+    renderBullet(index: number, className: string) {
+      const label = slides.value[index]?.focusLabel ?? `Slide ${index + 1}`;
+      return `<button type="button" class="${className}" aria-label="Show ${label} slide"></button>`;
+    },
+  };
+});
+
+function onSwiper(swiper: unknown) {
+  const handle = asSwiperHandle(swiper);
+  swiperInstance.value = handle;
+  activeIndex.value = handle.realIndex;
 }
 
-function nextSlide() {
-  goToSlide(activeIndex.value + 1);
+function onSlideChange(swiper: unknown) {
+  activeIndex.value = asSwiperHandle(swiper).realIndex;
 }
 
-function prevSlide() {
-  goToSlide(activeIndex.value - 1);
+function pauseAutoplay() {
+  swiperInstance.value?.autoplay?.stop();
 }
 
-function pause() {
-  isPaused.value = true;
+function resumeAutoplay() {
+  if (!canSlide.value || prefersReducedMotion.value) return;
+  swiperInstance.value?.autoplay?.start();
 }
 
-function resume() {
-  isPaused.value = false;
-}
-
-function startAutoplay() {
-  stopAutoplay();
-  autoplayId = setInterval(() => {
-    if (!isPaused.value && slides.value.length > 1) nextSlide();
-  }, AUTOPLAY_MS);
-}
-
-function stopAutoplay() {
-  if (autoplayId != null) {
-    clearInterval(autoplayId);
-    autoplayId = null;
+function onMotionPreferenceChange(event: MediaQueryListEvent) {
+  prefersReducedMotion.value = event.matches;
+  if (event.matches) {
+    pauseAutoplay();
+  } else {
+    resumeAutoplay();
   }
 }
 
 onMounted(() => {
-  startAutoplay();
+  if (typeof window === "undefined" || !window.matchMedia) return;
+  motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  prefersReducedMotion.value = motionQuery.matches;
+  motionQuery.addEventListener("change", onMotionPreferenceChange);
 });
 
 onUnmounted(() => {
-  stopAutoplay();
+  motionQuery?.removeEventListener("change", onMotionPreferenceChange);
+  motionQuery = null;
+  swiperInstance.value = null;
 });
 
 function productLabel(product: Product | null | undefined) {
@@ -229,14 +245,14 @@ function productLabel(product: Product | null | undefined) {
 
 function onAddToCart(product: Product, variant: ProductVariant | null = null) {
   if (addToCart(product, 1, variant)) {
-    toast.success(`${productLabel(product)} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${productLabel(product)} to cart`);
 }
 
 function onGoToCart() {
-  router.push({ name: "cart" });
+  openCartDrawer();
 }
 
 function onToggleFavorite(product: Product) {
@@ -252,46 +268,6 @@ function onSeeAllOptions(product: Product) {
   if (!product?.id) return;
   router.push(productDetailsTo(product));
 }
-
-/**
- * Mobile swipe: horizontal drag changes slides.
- * Ignore mostly-vertical gestures so the page can still scroll.
- */
-function onTouchStart(event: TouchEvent) {
-  if (slides.value.length < 2) return;
-  const touch = event.changedTouches[0];
-  if (!touch) return;
-  swipeActive = true;
-  swipeStartX = touch.clientX;
-  swipeStartY = touch.clientY;
-  pause();
-}
-
-function onTouchEnd(event: TouchEvent) {
-  if (!swipeActive) return;
-  swipeActive = false;
-
-  const touch = event.changedTouches[0];
-  if (!touch || slides.value.length < 2) {
-    resume();
-    return;
-  }
-
-  const dx = touch.clientX - swipeStartX;
-  const dy = touch.clientY - swipeStartY;
-
-  if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-    if (dx < 0) nextSlide();
-    else prevSlide();
-  }
-
-  resume();
-}
-
-function onTouchCancel() {
-  swipeActive = false;
-  resume();
-}
 </script>
 
 <template>
@@ -299,99 +275,85 @@ function onTouchCancel() {
     class="hero"
     aria-roledescription="carousel"
     aria-labelledby="hero-heading"
-    @mouseenter="pause"
-    @mouseleave="resume"
-    @focusin="pause"
-    @focusout="resume"
+    @focusin="pauseAutoplay"
+    @focusout="resumeAutoplay"
   >
     <div class="container hero__outer">
-      <div
-        class="hero__panel"
-        @touchstart.passive="onTouchStart"
-        @touchend.passive="onTouchEnd"
-        @touchcancel.passive="onTouchCancel"
+      <Swiper
+        v-if="slides.length"
+        class="hero__swiper"
+        :modules="swiperModules"
+        effect="fade"
+        :fade-effect="{ crossFade: true }"
+        :slides-per-view="1"
+        :speed="450"
+        :threshold="SWIPE_THRESHOLD_PX"
+        :allow-touch-move="canSlide"
+        :rewind="canSlide"
+        :autoplay="autoplayOptions"
+        :pagination="paginationOptions"
+        :a11y="{
+          enabled: true,
+          paginationBulletMessage: 'Show slide {{index}}',
+        }"
+        @swiper="onSwiper"
+        @slide-change="onSlideChange"
       >
+        <SwiperSlide v-for="(slide, index) in slides" :key="slide.category">
+          <div class="hero__panel">
+            <div class="hero__copy">
+              <div class="hero__slide" aria-live="polite">
+                <h1
+                  :id="index === activeIndex ? headingId : undefined"
+                  class="hero__title"
+                >
+                  <span class="hero__title-line">{{ slide.titleLine }}</span>
+                  <em class="hero__title-accent">{{ slide.titleAccent }}</em>
+                </h1>
+                <p class="hero__description">{{ slide.description }}</p>
+              </div>
+
+              <div class="hero__actions">
+                <RouterLink class="btn btn--link hero__explore" :to="slide.to">
+                  <span>{{ exploreLabel }}</span>
+                  <ArrowRight :size="16" aria-hidden="true" />
+                </RouterLink>
+              </div>
+            </div>
+
+            <div class="hero__card-wrap">
+              <ProductCard
+                class="hero__product-card"
+                :product="slide.product"
+                :favorited="isFavorite(slide.product.id)"
+                :quantity="cartQuantities[slide.product.id] ?? 0"
+                @add-to-cart="onAddToCart"
+                @go-to-cart="onGoToCart"
+                @toggle-favorite="onToggleFavorite"
+                @see-all-options="onSeeAllOptions"
+              />
+            </div>
+          </div>
+        </SwiperSlide>
+      </Swiper>
+
+      <div v-else-if="loading" class="hero__panel" aria-hidden="true">
         <div class="hero__copy">
-          <template v-if="activeSlide">
-            <div
-              class="hero__slide"
-              :key="activeSlide.category"
-              aria-live="polite"
-            >
-              <h1 :id="headingId" class="hero__title">
-                <span class="hero__title-line">{{
-                  activeSlide.titleLine
-                }}</span>
-                <em class="hero__title-accent">{{
-                  activeSlide.titleAccent
-                }}</em>
-              </h1>
-              <p class="hero__description">{{ activeSlide.description }}</p>
-            </div>
-
-            <div class="hero__actions">
-              <RouterLink
-                class="btn btn--link hero__explore"
-                :to="activeSlide.to"
-              >
-                <span>{{ exploreLabel }}</span>
-                <ChevronDown :size="16" aria-hidden="true" />
-              </RouterLink>
-            </div>
-          </template>
-
-          <div
-            v-else-if="loading"
-            class="hero__copy-skeleton"
-            aria-hidden="true"
-          >
+          <div class="hero__copy-skeleton">
             <span class="hero__skeleton hero__skeleton--edition" />
             <span class="hero__skeleton hero__skeleton--title" />
             <span class="hero__skeleton hero__skeleton--title-short" />
             <span class="hero__skeleton hero__skeleton--copy" />
           </div>
         </div>
-
         <div class="hero__card-wrap">
-          <ProductCard
-            v-if="activeSlide"
-            :key="activeSlide.product.id"
-            class="hero__product-card"
-            :product="activeSlide.product"
-            :favorited="isFavorite(activeSlide.product.id)"
-            :quantity="cartQuantities[activeSlide.product.id] ?? 0"
-            @add-to-cart="onAddToCart"
-            @go-to-cart="onGoToCart"
-            @toggle-favorite="onToggleFavorite"
-            @see-all-options="onSeeAllOptions"
-          />
-
-          <div
-            v-else-if="loading"
-            class="hero__card-skeleton"
-            aria-hidden="true"
-          />
+          <div class="hero__card-skeleton" />
         </div>
-      </div>
-
-      <div
-        v-if="slides.length > 1"
-        class="hero__dots"
-        role="tablist"
-        aria-label="Hero slides"
-      >
-        <button
-          v-for="(slide, index) in slides"
-          :key="`dot-${slide.category}`"
-          type="button"
-          class="hero__dot"
-          :class="{ 'hero__dot--active': index === activeIndex }"
-          role="tab"
-          :aria-selected="index === activeIndex"
-          :aria-label="`Show ${slide.focusLabel} slide`"
-          @click="goToSlide(index)"
-        />
       </div>
     </div>
   </section>
 </template>
+
+<style>
+@import "@/assets/styles/components/hero.css";
+</style>

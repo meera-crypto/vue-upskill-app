@@ -61,8 +61,7 @@
 
   .favorites-page__item .product-card {
     border-bottom: none;
-    box-shadow: 0 1px 3px
-      color-mix(in srgb, var(--color-black) 10%, transparent);
+    box-shadow: var(--shadow-card);
     border-radius: var(--radius-12);
     padding: 0;
     height: 100%;

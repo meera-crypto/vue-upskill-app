@@ -12,6 +12,7 @@ import Breadcrumbs from "@/components/layout/Breadcrumbs.vue";
 import EmptyState from "@/components/listing/EmptyState.vue";
 import ProductCard from "@/components/product/ProductCard.vue";
 import { useCart } from "@/composables/useCart";
+import { useCartDrawer } from "@/composables/useCartDrawer";
 import { useWishlist } from "@/composables/useWishlist";
 import { useToast } from "@/composables/useToast";
 import { productDetailsTo } from "@/utils/productRoutes";
@@ -20,6 +21,7 @@ import type { Product, ProductVariant } from "@/types/product";
 const router = useRouter();
 const toast = useToast();
 const { cartQuantities, addToCart } = useCart();
+const { open: openCartDrawer } = useCartDrawer();
 const { favoriteProducts, favoriteIds, favoriteCount, toggleFavorite } =
   useWishlist();
 
@@ -32,14 +34,14 @@ function productLabel(product: Product | null | undefined) {
 
 function onAddToCart(product: Product, variant: ProductVariant | null = null) {
   if (addToCart(product, 1, variant)) {
-    toast.success(`${productLabel(product)} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${productLabel(product)} to cart`);
 }
 
 function onGoToCart() {
-  router.push({ name: "cart" });
+  openCartDrawer();
 }
 
 function onToggleFavorite(product: Product) {

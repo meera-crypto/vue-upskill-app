@@ -28,10 +28,7 @@
 }
 
 .product-compare__intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--gap-16);
+  margin: 0;
 }
 
 .product-compare__intro-text,
@@ -336,11 +333,5 @@ a.product-compare__col-link:hover {
   .product-compare__pick-toggle {
     width: auto;
     max-width: 18rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .product-details__compare-btn {
-    width: 75%;
   }
 }

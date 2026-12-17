@@ -1,18 +1,20 @@
 <script setup lang="ts">
 /**
- * Recently viewed — product row using shared ProductCarousel.
+ * Recently viewed — product row using shared ProductCarousel (Swiper).
  *
  * Vue concepts:
  * - Reads shared state from `useRecentlyViewed` (module-scope ref)
  * - Optional `excludeId` hides the product you're already viewing
  * - Owns cart / favorites / toast handlers so parents only drop it in
- * - Scroll / arrows / card layout come from ProductCarousel
+ * - Each item is a SwiperSlide; arrows / layout come from ProductCarousel
  */
 import { computed } from "vue";
 import { useRouter } from "vue-router";
+import { SwiperSlide } from "swiper/vue";
 import ProductCard from "@/components/product/ProductCard.vue";
 import ProductCarousel from "@/components/product/ProductCarousel.vue";
 import { useCart } from "@/composables/useCart";
+import { useCartDrawer } from "@/composables/useCartDrawer";
 import { useWishlist } from "@/composables/useWishlist";
 import { useRecentlyViewed } from "@/composables/useRecentlyViewed";
 import { useToast } from "@/composables/useToast";
@@ -35,6 +37,7 @@ const props = withDefaults(
 const router = useRouter();
 const toast = useToast();
 const { cartQuantities, addToCart } = useCart();
+const { open: openCartDrawer } = useCartDrawer();
 const { isFavorite, toggleFavorite } = useWishlist();
 const { recentlyViewed } = useRecentlyViewed();
 
@@ -53,14 +56,14 @@ function productLabel(product: Product | null | undefined) {
 
 function onAddToCart(product: Product, variant: ProductVariant | null = null) {
   if (addToCart(product, 1, variant)) {
-    toast.success(`${productLabel(product)} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${productLabel(product)} to cart`);
 }
 
 function onGoToCart() {
-  router.push({ name: "cart" });
+  openCartDrawer();
 }
 
 function onToggleFavorite(product: Product) {
@@ -87,7 +90,11 @@ function onSeeAllOptions(product: Product) {
     :watch-key="products.length"
     :section-class="sectionClass"
   >
-    <li v-for="item in products" :key="item.id" class="product-carousel__item">
+    <SwiperSlide
+      v-for="item in products"
+      :key="item.id"
+      class="product-carousel__item"
+    >
       <ProductCard
         :product="item"
         :favorited="isFavorite(item.id)"
@@ -97,6 +104,6 @@ function onSeeAllOptions(product: Product) {
         @toggle-favorite="onToggleFavorite"
         @see-all-options="onSeeAllOptions"
       />
-    </li>
+    </SwiperSlide>
   </ProductCarousel>
 </template>

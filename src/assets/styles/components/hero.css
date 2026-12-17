@@ -10,28 +10,49 @@
   padding-block: 1.5rem 1.75rem;
 }
 
+.hero__swiper {
+  width: 100%;
+  overflow: hidden;
+}
+
+.hero__swiper .swiper-wrapper {
+  align-items: stretch;
+}
+
+.hero__swiper .swiper-slide {
+  height: auto;
+  box-sizing: border-box;
+}
+
 .hero__panel {
   display: grid;
   align-items: stretch;
-  /* Allow vertical page scroll; horizontal swipes change slides (JS). */
+  /* Allow vertical page scroll; horizontal swipes change slides (Swiper). */
   touch-action: pan-y;
 }
 
+/* Swiper injects pagination at the end of .hero__swiper — keep it below the panel. */
+.hero__swiper > .swiper-pagination,
 .hero__dots {
+  position: static;
   display: flex;
   justify-content: flex-start;
   align-items: center;
   gap: var(--gap-8);
   margin-top: 1.25rem;
+  width: 100%;
 }
 
 .hero__dot {
+  display: block;
   width: 1.75rem;
   height: 0.5rem;
+  margin: 0 !important;
   padding: 0;
   border: none;
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+  opacity: 1;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -61,18 +82,6 @@
 
 .hero__slide {
   width: 100%;
-  animation: hero-slide-in 0.35s ease;
-}
-
-@keyframes hero-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.35rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .hero__title {
@@ -202,11 +211,19 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .hero__skeleton,
+  .hero__card-skeleton {
+    animation: none;
+  }
+}
+
 @media (min-width: 768px) {
   .hero__outer {
     padding-block: 2.5rem 2.75rem;
   }
 
+  .hero__swiper > .swiper-pagination,
   .hero__dots {
     margin-top: 1.5rem;
   }

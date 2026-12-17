@@ -31,6 +31,7 @@ import { usePagination } from "@/composables/usePagination";
 import { useListingQuerySync } from "@/composables/useListingQuerySync";
 import { useToast } from "@/composables/useToast";
 import { useCart } from "@/composables/useCart";
+import { useCartDrawer } from "@/composables/useCartDrawer";
 import { useWishlist } from "@/composables/useWishlist";
 import { LISTING_CONTEXT_KEY } from "@/composables/listingContext";
 import { mediaQueries } from "@/constants/breakpoints";
@@ -211,6 +212,7 @@ watch(page, async (nextPage, prevPage) => {
 const router = useRouter();
 const toast = useToast();
 const { cartQuantities, addToCart: putInCart } = useCart();
+const { open: openCartDrawer } = useCartDrawer();
 const { favoriteIds, toggleFavorite: toggleFavoriteId } = useWishlist();
 
 function productLabel(product: Product | null | undefined) {
@@ -219,14 +221,14 @@ function productLabel(product: Product | null | undefined) {
 
 function addToCart(product: Product, variant: ProductVariant | null = null) {
   if (putInCart(product, 1, variant)) {
-    toast.success(`${productLabel(product)} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${productLabel(product)} to cart`);
 }
 
 function goToCart() {
-  router.push({ name: "cart" });
+  openCartDrawer();
 }
 
 function seeAllOptions(product: Product) {

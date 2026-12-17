@@ -249,6 +249,39 @@ function removeFromCart(lineKey: number | string) {
   persist();
 }
 
+/**
+ * Put a saved CartLine snapshot back into the cart by key.
+ * Used by “Move to cart” from Saved for later — snapshots already have
+ * variant fields, so we skip addToCart’s Product/variant resolution.
+ *
+ * If the key is already in the cart, quantities merge (capped by stock).
+ *
+ * @returns true when the line is in the cart afterward
+ */
+function restoreLine(line: CartLineView | (CartLine & { key: string })) {
+  if (!line?.key || !line.product) return false;
+
+  const key = String(line.key);
+  const stock = Number(line.product.stock);
+  const max = Number.isFinite(stock) && stock > 0 ? Math.floor(stock) : 0;
+  if (max < 1) return false;
+
+  const incoming = Math.max(1, Math.floor(Number(line.quantity) || 1));
+  const existing = items.value[key];
+  const combined = (existing?.quantity ?? 0) + incoming;
+  const quantity = Math.min(max, combined);
+
+  items.value = {
+    ...items.value,
+    [key]: {
+      product: existing?.product ?? { ...line.product },
+      quantity,
+    },
+  };
+  persist();
+  return true;
+}
+
 function clearCart() {
   items.value = {};
   persist();
@@ -279,6 +312,7 @@ export function useCart() {
     isInCart,
     addToCart,
     buyNow,
+    restoreLine,
     setQuantity,
     increment,
     decrement,

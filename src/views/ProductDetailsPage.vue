@@ -11,6 +11,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Breadcrumbs from "@/components/layout/Breadcrumbs.vue";
 import EmptyState from "@/components/listing/EmptyState.vue";
+import { SwiperSlide } from "swiper/vue";
 import ProductCard from "@/components/product/ProductCard.vue";
 import ProductCarousel from "@/components/product/ProductCarousel.vue";
 import ProductCompare from "@/components/product/ProductCompare.vue";
@@ -21,6 +22,7 @@ import RecentlyViewedProducts from "@/components/product/RecentlyViewedProducts.
 import { useProductDetail } from "@/composables/useProductDetail";
 import { useProducts } from "@/composables/useProducts";
 import { useCart } from "@/composables/useCart";
+import { useCartDrawer } from "@/composables/useCartDrawer";
 import { useWishlist } from "@/composables/useWishlist";
 import { useRecentlyViewed } from "@/composables/useRecentlyViewed";
 import { useToast } from "@/composables/useToast";
@@ -66,6 +68,7 @@ const {
   getQuantity,
   setQuantity,
 } = useCart();
+const { open: openCartDrawer } = useCartDrawer();
 const { isFavorite, toggleFavorite } = useWishlist();
 const { catalog } = useProducts();
 
@@ -266,12 +269,12 @@ function onAddToCart(qtyFromPanel?: number | null) {
       toast.info(`Only ${after} available in stock`);
       return;
     }
-    toast.success(`${displayName.value} added to cart`);
+    openCartDrawer();
     return;
   }
 
   if (addToCart(product.value, qty, variant)) {
-    toast.success(`${displayName.value} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${displayName.value} to cart`);
@@ -297,7 +300,6 @@ function onBuyNow(qtyFromPanel?: number | null) {
       toast.error(`Couldn't add ${displayName.value} to cart`);
       return;
     }
-    toast.success(`${displayName.value} added to cart`);
   } else if (!buyNow(product.value, variant)) {
     toast.error(`Couldn't add ${displayName.value} to cart`);
     return;
@@ -333,14 +335,14 @@ function onSimilarAddToCart(
   variant: ProductVariant | null = null,
 ) {
   if (addToCart(item, 1, variant)) {
-    toast.success(`${productLabel(item)} added to cart`);
+    openCartDrawer();
     return;
   }
   toast.error(`Couldn't add ${productLabel(item)} to cart`);
 }
 
 function onSimilarGoToCart() {
-  router.push({ name: "cart" });
+  openCartDrawer();
 }
 
 function onSimilarToggleFavorite(item: Product) {
@@ -497,7 +499,7 @@ const breadcrumbItems = computed(() => {
           :watch-key="similarWatchKey"
           section-class="product-carousel--details"
         >
-          <li
+          <SwiperSlide
             v-for="item in similarPreview"
             :key="item.id"
             class="product-carousel__item"
@@ -511,8 +513,8 @@ const breadcrumbItems = computed(() => {
               @toggle-favorite="onSimilarToggleFavorite"
               @see-all-options="onSimilarSeeAllOptions"
             />
-          </li>
-          <li
+          </SwiperSlide>
+          <SwiperSlide
             v-if="showSimilarViewAll"
             class="product-carousel__item product-carousel__item--view-all"
           >
@@ -526,7 +528,7 @@ const breadcrumbItems = computed(() => {
                 {{ similarProducts.length }} products
               </span>
             </button>
-          </li>
+          </SwiperSlide>
         </ProductCarousel>
 
         <RecentlyViewedProducts

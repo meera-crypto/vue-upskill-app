@@ -338,7 +338,7 @@
 .header-categories__scroll {
   display: flex;
   flex-wrap: nowrap;
-  align-items: stretch;
+  align-items: center;
   justify-content: center;
   justify-content: safe center;
   gap: var(--gap-8);
@@ -372,7 +372,7 @@
   border-radius: var(--radius-full);
   background: var(--color-soft-white);
   color: var(--color-primary);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-black) 12%, transparent);
+  box-shadow: var(--shadow-icon);
   cursor: pointer;
   transform: translateY(-50%);
   transition:
@@ -446,6 +446,8 @@
 
 .header-categories__item {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   scroll-snap-align: start;
 }
 
@@ -613,6 +615,15 @@
   opacity: 0.9;
   text-decoration: none;
   transition: opacity 0.15s ease;
+}
+
+/* Cart control is a <button> that opens the offcanvas (same look as links). */
+button.nav-icon {
+  margin: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
 }
 
 .nav-icon:hover,

@@ -6,8 +6,9 @@
  * component can call `toast.success('…')`, and ToastContainer reads
  * the same `toasts` list to render them.
  *
- * Types: success (added to cart), info (hints / removals), favorite
- * (wishlist toggle), error (add-to-cart rejected). ToastContainer uses
+ * Types: success (e.g. moved to cart), info (hints / removals), favorite
+ * (wishlist toggle), error (add-to-cart rejected). Successful “Add to cart”
+ * opens the cart offcanvas instead of a success toast. ToastContainer uses
  * aria-live so screen readers announce updates (requirements §6).
  */
 import { ref } from "vue";

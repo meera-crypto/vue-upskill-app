@@ -1,16 +1,34 @@
 <script setup lang="ts">
 /**
- * ProductGallery — thumbs, main stage, desktop hover zoom, favorite control.
+ * ProductGallery — thumbs + main stage (Swiper), desktop hover zoom, favorite.
  *
  * Vue idea: the details page used to own all of this state inline. Extracting
  * it keeps ProductDetailsPage as an orchestrator (load product → pass props).
+ *
+ * Swiper concepts:
+ * - Main Swiper shows one image; thumbs Swiper uses the Thumbs module
+ * - Navigation arrows bind via template refs (scoped to this gallery)
+ * - `variantImageIndex` / product change → `slideTo`
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import { ChevronLeft, ChevronRight, Heart } from "@lucide/vue";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import {
+  A11y,
+  FreeMode,
+  Navigation,
+  Thumbs,
+} from "swiper/modules";
 import { PRODUCT_IMAGE_FALLBACK } from "@/utils/productModel";
-import { useHorizontalScroll } from "@/composables/useHorizontalScroll";
+import { asSwiperHandle, type SwiperHandle } from "@/types/swiper";
 
 import type { Product } from "@/types/product";
+
+import "swiper/css";
+import "swiper/css/a11y";
+import "swiper/css/free-mode";
+import "swiper/css/navigation";
+import "swiper/css/thumbs";
 
 const props = withDefaults(
   defineProps<{
@@ -35,13 +53,22 @@ const emit = defineEmits<{
 }>();
 
 const selectedImageIndex = ref(0);
-const thumbsScrollEl = useTemplateRef<HTMLElement>("thumbsScroll");
+const mainSwiper = ref<SwiperHandle | null>(null);
+const thumbsSwiper = ref<SwiperHandle | null>(null);
+
+const mainPrevEl = useTemplateRef<HTMLButtonElement>("mainPrevEl");
+const mainNextEl = useTemplateRef<HTMLButtonElement>("mainNextEl");
+const thumbsPrevEl = useTemplateRef<HTMLButtonElement>("thumbsPrevEl");
+const thumbsNextEl = useTemplateRef<HTMLButtonElement>("thumbsNextEl");
+const navigationReady = ref(false);
 
 const isZooming = ref(false);
 const lensStyle = ref<Record<string, string>>({});
 const zoomResultStyle = ref<Record<string, string>>({});
 const ZOOM_LEVEL = 2;
 const ZOOM_RESULT_SCALE = 0.65;
+
+const galleryModules = [A11y, FreeMode, Navigation, Thumbs];
 
 const images = computed(() => {
   const list = Array.isArray(props.product?.images)
@@ -53,23 +80,36 @@ const images = computed(() => {
 });
 
 const imagesCount = computed(() => images.value.length);
-
-const {
-  canOverflow: thumbsCanOverflow,
-  canScrollLeft: thumbsCanScrollLeft,
-  canScrollRight: thumbsCanScrollRight,
-  scrollByDirection: scrollThumbsByDirection,
-} = useHorizontalScroll(thumbsScrollEl, imagesCount);
-
 const canShowGalleryArrows = computed(() => imagesCount.value > 1);
-const canGoPrevImage = computed(() => selectedImageIndex.value > 0);
-const canGoNextImage = computed(
-  () => selectedImageIndex.value < imagesCount.value - 1,
-);
 
 const activeImage = computed(
   () => images.value[selectedImageIndex.value] ?? images.value[0],
 );
+
+const mainNavigation = computed(() => {
+  if (!navigationReady.value || !canShowGalleryArrows.value) return false;
+  return {
+    prevEl: mainPrevEl.value,
+    nextEl: mainNextEl.value,
+  };
+});
+
+const thumbsNavigation = computed(() => {
+  if (!navigationReady.value || !canShowGalleryArrows.value) return false;
+  return {
+    prevEl: thumbsPrevEl.value,
+    nextEl: thumbsNextEl.value,
+  };
+});
+
+const thumbsOptions = computed(() => {
+  if (!thumbsSwiper.value) return undefined;
+  return {
+    swiper: thumbsSwiper.value as never,
+    slideThumbActiveClass: "product-details__thumb-slide--active",
+    autoScrollOffset: 1,
+  };
+});
 
 function clearZoom() {
   isZooming.value = false;
@@ -77,11 +117,37 @@ function clearZoom() {
   zoomResultStyle.value = {};
 }
 
+function onMainSwiper(swiper: unknown) {
+  const handle = asSwiperHandle(swiper);
+  mainSwiper.value = handle;
+  selectedImageIndex.value = handle.activeIndex;
+}
+
+function onThumbsSwiper(swiper: unknown) {
+  thumbsSwiper.value = asSwiperHandle(swiper);
+}
+
+function onMainSlideChange(swiper: unknown) {
+  selectedImageIndex.value = asSwiperHandle(swiper).activeIndex;
+  clearZoom();
+}
+
+async function slideToImage(index: number) {
+  if (index < 0 || index >= images.value.length) return;
+  selectedImageIndex.value = index;
+  await nextTick();
+  mainSwiper.value?.slideTo(index);
+}
+
 watch(
   () => props.product?.id,
-  () => {
+  async () => {
     clearZoom();
     selectedImageIndex.value = 0;
+    await nextTick();
+    mainSwiper.value?.slideTo(0, 0);
+    mainSwiper.value?.update();
+    thumbsSwiper.value?.update();
   },
 );
 
@@ -90,7 +156,7 @@ watch(
   (index) => {
     if (index == null) return;
     if (Number.isFinite(index) && index >= 0 && index < images.value.length) {
-      selectImage(index);
+      void slideToImage(index);
     }
   },
 );
@@ -107,42 +173,15 @@ watch(activeImage, (url) => {
   };
 });
 
+onMounted(() => {
+  navigationReady.value = true;
+});
+
 function onImageError(event: Event) {
   const img = event.target as HTMLImageElement;
   if (img.src !== PRODUCT_IMAGE_FALLBACK) {
     img.src = PRODUCT_IMAGE_FALLBACK;
   }
-}
-
-function scrollActiveThumbIntoView() {
-  const list = thumbsScrollEl.value;
-  if (!list) return;
-  const thumb = list.querySelector(
-    `[data-thumb-index="${selectedImageIndex.value}"]`,
-  );
-  if (!(thumb instanceof HTMLElement)) return;
-  thumb.scrollIntoView({
-    behavior: "smooth",
-    inline: "nearest",
-    block: "nearest",
-  });
-}
-
-async function selectImage(index: number) {
-  if (index < 0 || index >= images.value.length) return;
-  selectedImageIndex.value = index;
-  await nextTick();
-  scrollActiveThumbIntoView();
-}
-
-function goToPrevImage() {
-  if (!canGoPrevImage.value) return;
-  selectImage(selectedImageIndex.value - 1);
-}
-
-function goToNextImage() {
-  if (!canGoNextImage.value) return;
-  selectImage(selectedImageIndex.value + 1);
 }
 
 function canUseImageZoom() {
@@ -158,7 +197,7 @@ function isGalleryChromeTarget(target: EventTarget | null) {
   if (!(target instanceof Element)) return false;
   return Boolean(
     target.closest(".product-details__gallery-arrow") ||
-    target.closest(".product-details__favorite"),
+      target.closest(".product-details__favorite"),
   );
 }
 
@@ -218,23 +257,32 @@ function onZoomMove(event: MouseEvent) {
 <template>
   <section class="product-details__gallery" aria-label="Product images">
     <div v-if="images.length > 1" class="product-details__thumbs-viewport">
-      <ul
-        ref="thumbsScroll"
+      <Swiper
         class="product-details__thumbs"
+        :modules="galleryModules"
+        slides-per-view="auto"
+        :space-between="12"
+        :free-mode="true"
+        :watch-slides-progress="true"
+        :watch-overflow="true"
+        :navigation="thumbsNavigation"
+        :breakpoints="{
+          1024: {
+            direction: 'vertical',
+            slidesPerView: 'auto',
+            spaceBetween: 12,
+          },
+        }"
+        :a11y="{ enabled: true }"
         aria-label="More images"
+        @swiper="onThumbsSwiper"
       >
-        <li v-for="(url, index) in images" :key="`${url}-${index}`">
-          <button
-            type="button"
-            class="product-details__thumb"
-            :data-thumb-index="index"
-            :class="{
-              'product-details__thumb--active': index === selectedImageIndex,
-            }"
-            :aria-label="`View image ${index + 1}`"
-            :aria-current="index === selectedImageIndex ? 'true' : undefined"
-            @click="selectImage(index)"
-          >
+        <SwiperSlide
+          v-for="(url, index) in images"
+          :key="`${url}-${index}`"
+          class="product-details__thumb-slide"
+        >
+          <div class="product-details__thumb" :data-thumb-index="index">
             <img
               :src="url"
               :alt="`${displayName} thumbnail ${index + 1}`"
@@ -243,25 +291,23 @@ function onZoomMove(event: MouseEvent) {
               loading="lazy"
               @error="onImageError"
             />
-          </button>
-        </li>
-      </ul>
+          </div>
+        </SwiperSlide>
+      </Swiper>
 
       <button
-        v-if="thumbsCanOverflow && thumbsCanScrollLeft"
+        ref="thumbsPrevEl"
         type="button"
         class="product-details__thumbs-arrow product-details__thumbs-arrow--prev"
         aria-label="Scroll thumbnails left"
-        @click="scrollThumbsByDirection(-1)"
       >
         <ChevronLeft :size="22" aria-hidden="true" />
       </button>
       <button
-        v-if="thumbsCanOverflow && thumbsCanScrollRight"
+        ref="thumbsNextEl"
         type="button"
         class="product-details__thumbs-arrow product-details__thumbs-arrow--next"
         aria-label="Scroll thumbnails right"
-        @click="scrollThumbsByDirection(1)"
       >
         <ChevronRight :size="22" aria-hidden="true" />
       </button>
@@ -273,14 +319,34 @@ function onZoomMove(event: MouseEvent) {
       @mousemove="onZoomMove"
       @mouseleave="onZoomLeave"
     >
-      <img
-        class="product-details__image"
-        :src="activeImage"
-        :alt="displayName"
-        width="500"
-        height="500"
-        @error="onImageError"
-      />
+      <Swiper
+        class="product-details__main-swiper"
+        :modules="galleryModules"
+        :slides-per-view="1"
+        :space-between="0"
+        :allow-touch-move="canShowGalleryArrows"
+        :navigation="mainNavigation"
+        :thumbs="thumbsOptions"
+        :a11y="{
+          enabled: true,
+          prevSlideMessage: 'Previous image',
+          nextSlideMessage: 'Next image',
+        }"
+        @swiper="onMainSwiper"
+        @slide-change="onMainSlideChange"
+      >
+        <SwiperSlide v-for="(url, index) in images" :key="`${url}-${index}`">
+          <img
+            class="product-details__image"
+            :src="url"
+            :alt="displayName"
+            width="500"
+            height="500"
+            @error="onImageError"
+          />
+        </SwiperSlide>
+      </Swiper>
+
       <div
         v-show="isZooming"
         class="product-details__lens"
@@ -289,20 +355,20 @@ function onZoomMove(event: MouseEvent) {
       />
 
       <button
-        v-if="canShowGalleryArrows && canGoPrevImage"
+        v-if="canShowGalleryArrows"
+        ref="mainPrevEl"
         type="button"
         class="product-details__gallery-arrow product-details__gallery-arrow--prev"
         aria-label="Previous image"
-        @click="goToPrevImage"
       >
         <ChevronLeft :size="24" aria-hidden="true" />
       </button>
       <button
-        v-if="canShowGalleryArrows && canGoNextImage"
+        v-if="canShowGalleryArrows"
+        ref="mainNextEl"
         type="button"
         class="product-details__gallery-arrow product-details__gallery-arrow--next"
         aria-label="Next image"
-        @click="goToNextImage"
       >
         <ChevronRight :size="24" aria-hidden="true" />
       </button>

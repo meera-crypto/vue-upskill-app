@@ -1,4 +1,4 @@
-/* Shared horizontal product carousel (Similar + Recently viewed) */
+/* Shared horizontal product carousel (Similar + Recently viewed) — Swiper */
 
 .product-carousel {
   display: flex;
@@ -24,24 +24,15 @@
 }
 
 .product-carousel__list {
-  list-style: none;
+  width: 100%;
   margin: 0;
-  padding: 0.15rem 0 0.35rem;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: var(--gap-20);
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  /* Horizontal inset so first/last card radius + shadow aren’t clipped */
+  padding: 0.25rem 0.25rem 0.5rem;
+  overflow: hidden;
 }
 
-.product-carousel__list::-webkit-scrollbar {
-  display: none;
+.product-carousel__list .swiper-wrapper {
+  align-items: stretch;
 }
 
 /* Arrows sit on top of the cards at each end of the row */
@@ -59,14 +50,15 @@
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-soft-white) 92%, transparent);
   color: var(--color-primary);
-  box-shadow: 0 1px 4px
-    color-mix(in srgb, var(--color-secondary) 18%, transparent);
+  box-shadow: var(--shadow-icon);
   cursor: pointer;
   transform: translateY(-50%);
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease;
+    color 0.15s ease,
+    visibility 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .product-carousel__arrow--prev {
@@ -91,14 +83,19 @@
   outline-offset: 2px;
 }
 
+.product-carousel__arrow.swiper-button-disabled {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .product-carousel__item {
-  flex: 0 0 15.5rem;
-  min-width: 15.5rem;
-  scroll-snap-align: start;
+  width: 15.5rem;
+  height: auto;
+  box-sizing: border-box;
 }
 
 .product-carousel__item--view-all {
-  align-self: stretch;
   display: flex;
 }
 
@@ -110,9 +107,7 @@
   border-bottom: none;
   padding-block: 0;
   border-radius: var(--radius-8);
-  box-shadow: 0 1px 3px
-    color-mix(in srgb, var(--color-neutral) 22%, transparent);
-  overflow: hidden;
+  box-shadow: var(--shadow-card);
 }
 
 .product-carousel__item .product-card__main {

@@ -24,3 +24,54 @@
   line-height: var(--line-height-h3);
   color: var(--color-primary);
 }
+
+.account-page__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-16);
+  padding: var(--gap-20);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-16);
+  background: var(--color-tertiary);
+  max-width: 32rem;
+}
+
+.account-page__welcome {
+  margin: 0;
+  color: var(--color-secondary);
+}
+
+.account-page__meta {
+  margin: 0;
+  color: var(--color-gray);
+  font-size: 0.9375rem;
+}
+
+.account-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-12);
+}
+
+.account-page__tabs {
+  display: flex;
+  gap: var(--gap-8);
+}
+
+.account-page__tab {
+  flex: 1 1 auto;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-gray);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-page__tab--active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+}

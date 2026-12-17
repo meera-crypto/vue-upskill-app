@@ -3,14 +3,15 @@
  * App.vue — root shell.
  *
  * Header, main landmark, and Footer live here so they stay mounted across
- * routes. RouterView swaps only the page body inside <main>. ToastContainer
- * stays here so any page can call useToast().
+ * routes. RouterView swaps only the page body inside <main>. CartOffcanvas
+ * and ToastContainer stay here so any page can open the mini cart or toast.
  *
  * Vue concept: shared layout chrome in the root; page-specific UI in views.
  */
 import AppHeader from "@/components/layout/AppHeader.vue";
 import AppFooter from "@/components/layout/AppFooter.vue";
 import ToastContainer from "@/components/layout/ToastContainer.vue";
+import CartOffcanvas from "@/components/cart/CartOffcanvas.vue";
 import { useAppHeader } from "@/composables/useAppHeader";
 
 const {
@@ -43,5 +44,6 @@ const {
     <RouterView />
   </main>
   <AppFooter />
+  <CartOffcanvas />
   <ToastContainer />
 </template>

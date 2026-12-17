@@ -7,11 +7,12 @@
  * Product details (canonical): `/:category/:slug` e.g. `/gadgets/iphone-x`.
  * Legacy details: `/product/:slug` (rewrites to category path after load).
  * Legacy `/product?id=`, `/products/:id`, and `/category/:category` redirect.
- * `/favorites`, `/cart`, and `/account` are shopping / account pages.
+ * `/favorites`, `/cart`, `/checkout`, `/order/:id`, and `/account` are
+ * shopping / account pages.
  * Unknown paths hit the catch-all route and show 404Page.
  *
  * Lazy routes: home listing stays eager (first paint). Details, cart,
- * favorites, account, and 404 load on demand via dynamic `import()`.
+ * checkout, favorites, account, and 404 load on demand via dynamic `import()`.
  *
  * Route name/param types live in `@/types/router` (vue-router TypesConfig).
  */
@@ -32,6 +33,8 @@ import "@/types/router";
 const ProductDetailsPage = () => import("@/views/ProductDetailsPage.vue");
 const FavoritesPage = () => import("@/views/FavoritesPage.vue");
 const CartPage = () => import("@/views/CartPage.vue");
+const CheckoutPage = () => import("@/views/CheckoutPage.vue");
+const OrderConfirmationPage = () => import("@/views/OrderConfirmationPage.vue");
 const AccountPage = () => import("@/views/AccountPage.vue");
 const Page404 = () => import("@/views/404Page.vue");
 
@@ -41,6 +44,8 @@ const RESERVED_CATEGORY_SLUGS = new Set([
   "products",
   "favorites",
   "cart",
+  "checkout",
+  "order",
   "account",
   "category",
 ]);
@@ -175,6 +180,16 @@ const router = createRouter({
       path: "/cart",
       name: "cart",
       component: CartPage,
+    },
+    {
+      path: "/checkout",
+      name: "checkout",
+      component: CheckoutPage,
+    },
+    {
+      path: "/order/:id",
+      name: "order-confirmation",
+      component: OrderConfirmationPage,
     },
     {
       path: "/account",

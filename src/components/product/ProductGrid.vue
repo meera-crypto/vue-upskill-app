@@ -19,7 +19,7 @@ import ProductPagination from "@/components/listing/ProductPagination.vue";
 import SortDropdown from "@/components/listing/SortDropdown.vue";
 import { SORT_OPTIONS } from "@/utils/productSort";
 import { SEARCH_MIN_LENGTH } from "@/composables/useProducts";
-import { useFocusTrap } from "@/composables/useFocusTrap";
+import { useFocusTrap } from "@/composables/focusTrap";
 import {
   LISTING_CONTEXT_KEY,
   type ListingContext,

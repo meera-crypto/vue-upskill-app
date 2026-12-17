@@ -135,10 +135,6 @@ function clearPeers() {
   selectedPeerIds.value = [];
 }
 
-function closePanel() {
-  isOpen.value = false;
-}
-
 /**
  * Open the panel and scroll it into view (called from the details “Compare” button).
  */
@@ -146,6 +142,15 @@ async function openPanel() {
   isOpen.value = true;
   await nextTick();
   sectionEl.value?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/** Header Show / Hide toggle for the picker + table. */
+function togglePanel() {
+  if (isOpen.value) {
+    isOpen.value = false;
+    return;
+  }
+  void openPanel();
 }
 
 defineExpose({ openPanel, isOpen });
@@ -164,12 +169,12 @@ defineExpose({ openPanel, isOpen });
         Compare products
       </h2>
       <button
-        v-if="isOpen"
         type="button"
-        class="btn btn--link product-compare__close"
-        @click="closePanel"
+        class="btn btn--link product-compare__toggle"
+        :aria-expanded="isOpen"
+        @click="togglePanel"
       >
-        Hide
+        {{ isOpen ? "Hide" : "Show" }}
       </button>
     </div>
 
@@ -178,13 +183,6 @@ defineExpose({ openPanel, isOpen });
         Compare this product with others in the same category that share all the
         same tags — any brand.
       </p>
-      <button
-        type="button"
-        class="btn btn--tertiary product-compare__open-btn"
-        @click="openPanel"
-      >
-        Choose products
-      </button>
     </div>
 
     <template v-else>
